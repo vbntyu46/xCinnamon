@@ -44,7 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
@@ -83,6 +83,7 @@ import com.sosauce.cinnamon.features.incall.presentation.components.CallQualityI
 import com.sosauce.cinnamon.features.incall.presentation.components.IncomingBottomBar
 import com.sosauce.nekobites.animations.bouncySpec
 import kotlinx.coroutines.launch
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -161,7 +162,7 @@ fun CallScreen(
                     .cloudy(100)
                     .fillMaxSize(),
                 colorFilter = ColorFilter.tint(
-                    color = MaterialTheme.colorScheme.background.copy(alpha = 0.7f),
+                    color = styleColors().background.copy(alpha = 0.7f),
                     blendMode = BlendMode.Darken
                 )
             )
@@ -219,7 +220,7 @@ private fun CallerInfo(
     pulseScale2: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     val transition = rememberInfiniteTransition()
     val spin by transition.animateFloat(
         initialValue = 0f,
@@ -258,7 +259,7 @@ private fun CallerInfo(
                     }
                     .background(
                         colors.surfaceContainerHighest.copy(alpha = 0.55f),
-                        MaterialShapes.Cookie9Sided.toShape()
+                        CircleShape
                     )
             )
             Box(
@@ -271,7 +272,7 @@ private fun CallerInfo(
                     }
                     .background(
                         colors.primaryContainer.copy(alpha = 0.09f),
-                        MaterialShapes.Cookie12Sided.toShape()
+                        CircleShape
                     )
             )
             Box {
@@ -293,7 +294,7 @@ private fun CallerInfo(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(44.dp)
-                            .background(statusColor, MaterialShapes.Sunny.toShape())
+                            .background(statusColor, CircleShape)
                     ) {
                         Icon(
                             painter = painterResource(
@@ -359,8 +360,8 @@ private fun Avatar(
     DefaultContactIcon(
         firstLetter = firstLetter,
         size = size,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialShapes.Cookie9Sided.toShape(),
+        color = styleColors().surfaceContainerHigh,
+        shape = CircleShape,
         contactPfp = photo,
         modifier = modifier
     )
@@ -368,7 +369,7 @@ private fun Avatar(
 
 @Composable
 private fun CallStatusPill(callUiState: CallingState) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     val container by animateColorAsState(
         when (callUiState.callState) {
             CallUiState.RINGING -> colors.primary
@@ -436,7 +437,7 @@ private fun OtherCallPill(
     otherCall: OtherCall,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     val container by animateColorAsState(
         if (otherCall.isHolding) colors.surfaceContainerHigh else colors.secondaryContainer
     )

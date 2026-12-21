@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun TextingUnavailableBar(
@@ -46,7 +47,7 @@ fun TextingUnavailableBar(
 
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = styleColors().surfaceContainer,
         modifier = Modifier
             .navigationBarsPadding()
             .selfAlignHorizontally()
@@ -62,14 +63,14 @@ fun TextingUnavailableBar(
                 modifier = Modifier
                     .size(42.dp)
                     .background(
-                        MaterialTheme.colorScheme.errorContainer,
-                        MaterialShapes.Cookie9Sided.toShape()
+                        styleColors().errorContainer,
+                        CircleShape
                     )
             ) {
                 Icon(
                     painter = painterResource(reasonIcon),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    tint = styleColors().onErrorContainer,
                     modifier = Modifier.size(22.dp)
                 )
             }

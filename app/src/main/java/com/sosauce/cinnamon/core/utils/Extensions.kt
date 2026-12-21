@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.ContentProviderOperation
+import android.content.ContentValues
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -659,26 +660,163 @@ fun Context.readBackupDisplayName(uri: Uri): String {
 }
 
 /**
- * Adds [numbers] to the system blocked numbers, it can also take emails
- * @return Whether blocking was successful
+ * Outcome of a block / unblock request
  */
-suspend fun Context.blockNumbers(numbers: List<String>): Boolean = withContext(Dispatchers.IO) {
-    val ops = ArrayList<ContentProviderOperation>()
+enum class BlockResult {
+    SUCCESS,
 
-    numbers.forEach { number ->
-        ops.add(
-            ContentProviderOperation.newInsert(BlockedNumberContract.BlockedNumbers.CONTENT_URI)
-                .withValue(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, number)
-                .build()
-        )
-    }
-    return@withContext try {
-        contentResolver.applyBatch(BlockedNumberContract.AUTHORITY, ops)
-        true
+    /**
+     * Android only lets the default phone app, the default SMS app (or the system) touch the
+     * blocked numbers: Cinnamon has to be one of them
+     */
+    NOT_ALLOWED,
+    FAILED
+}
+
+/**
+ * Whether Cinnamon can read / write the system blocked numbers right now
+ */
+fun Context.canBlockNumbers(): Boolean = try {
+    BlockedNumberContract.canCurrentUserBlockNumbers(this) &&
+            (PermissionUtils.isDefaultDialerApp(this) || PermissionUtils.isDefaultSmsApp(this))
+} catch (_: Exception) {
+    false
+}
+
+/**
+ * Safe [BlockedNumberContract.isBlocked]: false instead of a SecurityException when Cinnamon
+ * isn't a default app, or for a blank value
+ */
+fun Context.isNumberBlocked(number: String): Boolean {
+    if (number.isBlank()) return false
+    return try {
+        BlockedNumberContract.isBlocked(this, number)
     } catch (_: Exception) {
         false
     }
 }
+
+/**
+ * Value stored in the blocked numbers: emails as they are, phone numbers without their formatting
+ * ("+33 6 12-34" -> "+33612 34"), the provider then computes the E.164 form used to match calls
+ */
+private fun String.toBlockedNumberValue(): String? {
+    val trimmed = trim()
+    if (trimmed.isEmpty()) return null
+    if ('@' in trimmed) return trimmed
+    return PhoneNumberUtils.normalizeNumber(trimmed).ifEmpty { trimmed }
+}
+
+/**
+ * Every value in the system blocked numbers, in both the form it was entered and the E.164 form the
+ * provider computed for it.
+ *
+ * One query for the whole list, so a page of call logs can be marked as blocked without hitting the
+ * provider once per row. Empty when Cinnamon can't read the blocked numbers.
+ */
+fun Context.blockedNumberSet(): Set<String> = try {
+    buildSet {
+        contentResolver.query(
+            BlockedNumberContract.BlockedNumbers.CONTENT_URI,
+            arrayOf(
+                BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER,
+                BlockedNumberContract.BlockedNumbers.COLUMN_E164_NUMBER
+            ),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val original = cursor.getColumnIndexOrThrow(
+                BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER
+            )
+            val e164 = cursor.getColumnIndexOrThrow(
+                BlockedNumberContract.BlockedNumbers.COLUMN_E164_NUMBER
+            )
+            while (cursor.moveToNext()) {
+                cursor.getString(original)?.let { add(it) }
+                cursor.getString(e164)?.let { add(it) }
+            }
+        }
+    }
+} catch (_: Exception) {
+    emptySet()
+}
+
+/**
+ * Whether [number] is in a blocked set built by [blockedNumberSet]: compares it as it is and
+ * without its formatting, since the call log and the blocked list rarely store the same copy.
+ */
+fun Set<String>.containsBlockedNumber(number: String): Boolean {
+    if (isEmpty() || number.isBlank()) return false
+    if (number in this) return true
+    val stored = number.toBlockedNumberValue()
+    return stored != null && stored in this
+}
+
+/**
+ * Adds [numbers] (phone numbers and/or emails) to the system blocked numbers.
+ *
+ * Every value is inserted on its own: a single bad or already blocked entry used to make the
+ * whole batch fail, silently.
+ */
+suspend fun Context.blockNumbersWithResult(numbers: List<String>): BlockResult =
+    withContext(Dispatchers.IO) {
+        val values = numbers.mapNotNull { it.toBlockedNumberValue() }.distinct()
+        if (values.isEmpty()) return@withContext BlockResult.FAILED
+        if (!canBlockNumbers()) return@withContext BlockResult.NOT_ALLOWED
+
+        var blocked = 0
+        for (value in values) {
+            try {
+                if (BlockedNumberContract.isBlocked(this@blockNumbersWithResult, value)) {
+                    blocked++
+                    continue
+                }
+                val inserted = contentResolver.insert(
+                    BlockedNumberContract.BlockedNumbers.CONTENT_URI,
+                    ContentValues().apply {
+                        put(BlockedNumberContract.BlockedNumbers.COLUMN_ORIGINAL_NUMBER, value)
+                    }
+                )
+                if (inserted != null) blocked++
+            } catch (_: SecurityException) {
+                return@withContext BlockResult.NOT_ALLOWED
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        // observers (contact details, conversations) refresh their blocked state
+        try {
+            contentResolver.notifyChange(BlockedNumberContract.BlockedNumbers.CONTENT_URI, null)
+        } catch (_: Exception) {
+        }
+
+        if (blocked > 0) BlockResult.SUCCESS else BlockResult.FAILED
+    }
+
+/**
+ * Adds [numbers] to the system blocked numbers, it can also take emails
+ * @return Whether blocking was successful
+ */
+suspend fun Context.blockNumbers(numbers: List<String>): Boolean =
+    blockNumbersWithResult(numbers) == BlockResult.SUCCESS
+
+/**
+ * Unblocks every value of [numbers], see [unblock]
+ */
+suspend fun Context.unblockNumbersWithResult(numbers: List<String>): BlockResult =
+    withContext(Dispatchers.IO) {
+        val values = numbers.filter { it.isNotBlank() }.distinct()
+        if (values.isEmpty()) return@withContext BlockResult.FAILED
+        if (!canBlockNumbers()) return@withContext BlockResult.NOT_ALLOWED
+
+        var unblocked = 0
+        values.forEach { value -> unblocked += unblock(value) }
+        // nothing left blocked = success, even if the provider matched them through another form
+        if (unblocked > 0 || values.none { isNumberBlocked(it) }) BlockResult.SUCCESS
+        else BlockResult.FAILED
+    }
 
 /**
  * Unblocks [number] (a phone number or an email address) and notifies observers of the blocked
@@ -687,7 +825,21 @@ suspend fun Context.blockNumbers(numbers: List<String>): Boolean = withContext(D
  * @return the number of blocked entries that were removed
  */
 fun Context.unblock(number: String): Int {
-    val unblocked = BlockedNumberContract.unblock(this, number)
+    var unblocked = try {
+        BlockedNumberContract.unblock(this, number)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        0
+    }
+    // numbers are stored without their formatting, match that form too
+    val stored = number.toBlockedNumberValue()
+    if (stored != null && stored != number) {
+        unblocked += try {
+            BlockedNumberContract.unblock(this, stored)
+        } catch (_: Exception) {
+            0
+        }
+    }
 
     // this should never throw, but god knows some OEMs have proved me things I thought not possible
     try {

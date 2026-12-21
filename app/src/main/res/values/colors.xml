@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="backgroundDark">#201A1A</color>
-    <color name="iconDark">#f0d2ce</color>
+    <!-- HyperOS / Miuix page background (light) -->
+    <color name="backgroundDark">#FFF7F7F7</color>
+    <!-- Miuix primary blue -->
+    <color name="iconDark">#FF3482FF</color>
 </resources>

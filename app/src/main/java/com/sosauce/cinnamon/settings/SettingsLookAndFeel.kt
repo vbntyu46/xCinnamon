@@ -2,15 +2,30 @@ package com.sosauce.cinnamon.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -25,13 +40,20 @@ import com.sosauce.cinnamon.core.ui.anyLightColorScheme
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.settings.components.PaletteTile
-import com.sosauce.nekobites.components.settings.SelectableTile
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsItem
-import com.sosauce.nekobites.components.settings.SettingsRow
-import com.sosauce.nekobites.components.settings.SettingsPicker
-import com.sosauce.nekobites.components.settings.SettingsSwitch
-
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsItem
+import com.sosauce.cinnamon.core.ui.miuix.SettingsRow
+import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
+import com.sosauce.cinnamon.core.ui.miuix.SettingsSwitch
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
+import com.sosauce.cinnamon.core.ui.style.LocalUiStyle
+import com.sosauce.cinnamon.core.ui.style.UiStyle
+import com.sosauce.cinnamon.core.ui.style.restartUi
+import com.sosauce.cinnamon.core.ui.style.saveUiStyle
+import kotlinx.coroutines.launch
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
 
@@ -84,7 +106,16 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
         CutePaletteStyle.FRUIT_SALAD
     )
 
+    var pendingUiStyle by remember { mutableStateOf<UiStyle?>(null) }
+    pendingUiStyle?.let { target ->
+        InterfaceStyleSwitchDialog(
+            target = target,
+            onDismissRequest = { pendingUiStyle = null }
+        )
+    }
+
     SettingsGroup(title = stringResource(R.string.appearance)) {
+        InterfaceStylePicker(onPick = { pendingUiStyle = it })
         SettingsPicker(title = stringResource(R.string.theme)) {
             items(themes, key = { it.value }) { option ->
                 SelectableTile(
@@ -147,6 +178,131 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     }
 }
 
+/**
+ * ZeroUI / Material 3 switch. Confirming saves the choice and recreates the Activity:
+ * the whole interface is rebuilt with the other component family (full UI reset).
+ */
+@Composable
+private fun InterfaceStylePicker(onPick: (UiStyle) -> Unit) {
+    val current = LocalUiStyle.current
+    SettingsPicker(
+        title = stringResource(R.string.ui_style),
+        description = stringResource(R.string.ui_style_desc)
+    ) {
+        items(UiStyle.entries, key = { it.key }) { style ->
+            SelectableTile(
+                selected = current == style,
+                onClick = { if (style != current) onPick(style) },
+                label = stringResource(style.label),
+                width = 96.dp
+            ) {
+                UiStylePreview(style)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InterfaceStyleSwitchDialog(
+    target: UiStyle,
+    onDismissRequest: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val scope = rememberCoroutineScope()
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.palette_filled),
+                contentDescription = null
+            )
+        },
+        title = { Text(stringResource(R.string.ui_style_switch_title)) },
+        text = {
+            Text(stringResource(R.string.ui_style_switch_desc, stringResource(target.label)))
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        // persisted first, the recreated Activity reads it before its first frame
+                        context.saveUiStyle(target)
+                        activity?.restartUi()
+                    }
+                }
+            ) {
+                Text(stringResource(R.string.ui_style_apply))
+            }
+        }
+    )
+}
+
+/** Tiny mock of each style's bottom chrome, drawn inside the selectable tile. */
+@Composable
+private fun UiStylePreview(style: UiStyle) {
+    val onSurface = styleColors().onSurface
+    val primary = styleColors().primary
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        when (style) {
+            UiStyle.ZeroUI -> {
+                // floating glass search capsule + glass tab capsule with a lens indicator
+                Box(
+                    Modifier
+                        .size(width = 56.dp, height = 10.dp)
+                        .background(onSurface.copy(alpha = 0.16f), CircleShape)
+                )
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier
+                        .size(width = 56.dp, height = 16.dp)
+                        .background(onSurface.copy(alpha = 0.16f), CircleShape)
+                ) {
+                    Box(
+                        Modifier
+                            .padding(start = 3.dp)
+                            .size(width = 18.dp, height = 10.dp)
+                            .background(primary.copy(alpha = 0.55f), CircleShape)
+                    )
+                }
+            }
+
+            UiStyle.Material3 -> {
+                // docked search bar + navigation bar with a pill indicator
+                Box(
+                    Modifier
+                        .size(width = 56.dp, height = 10.dp)
+                        .background(onSurface.copy(alpha = 0.16f), RoundedCornerShape(5.dp))
+                )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .size(width = 64.dp, height = 16.dp)
+                        .background(onSurface.copy(alpha = 0.10f), RoundedCornerShape(3.dp))
+                ) {
+                    Box(
+                        Modifier
+                            .size(width = 14.dp, height = 8.dp)
+                            .background(primary.copy(alpha = 0.55f), CircleShape)
+                    )
+                    Box(Modifier.size(6.dp).background(onSurface.copy(alpha = 0.35f), CircleShape))
+                    Box(Modifier.size(6.dp).background(onSurface.copy(alpha = 0.35f), CircleShape))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun FontTile(
     selected: Boolean,
@@ -162,7 +318,7 @@ private fun FontTile(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = styleColors().onSurface,
             modifier = Modifier.size(26.dp)
         )
     }

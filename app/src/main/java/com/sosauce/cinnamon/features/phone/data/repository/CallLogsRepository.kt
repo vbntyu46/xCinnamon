@@ -14,6 +14,8 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.NumberLookup
 import com.sosauce.cinnamon.core.repository.SimsRepository
 import com.sosauce.cinnamon.core.utils.PermissionUtils
+import com.sosauce.cinnamon.core.utils.blockedNumberSet
+import com.sosauce.cinnamon.core.utils.containsBlockedNumber
 import com.sosauce.cinnamon.core.utils.observe
 import com.sosauce.cinnamon.features.phone.data.model.CallLogsPage
 import com.sosauce.cinnamon.features.phone.data.model.CuteCallLogEntity
@@ -61,6 +63,9 @@ class CallLogsRepository(
         val accountSubIds =
             if (shouldBotherWithSims) simsRepository.accountIdToSubId() else emptyMap()
 
+        // one query for the whole list, see [blockedNumberSet]
+        val blockedNumbers = context.blockedNumberSet()
+
         context.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
             projection,
@@ -72,7 +77,7 @@ class CallLogsRepository(
             val columns = CallLogColumns(cursor)
 
             while (cursor.moveToNext()) {
-                val callLog = readCallLog(cursor, columns, sims, accountSubIds, lookupCache)
+                val callLog = readCallLog(cursor, columns, sims, accountSubIds, lookupCache, blockedNumbers)
 
                 logs.add(callLog)
             }
@@ -104,7 +109,8 @@ class CallLogsRepository(
         columns: CallLogColumns,
         sims: Map<Int, CuteSimCard>,
         accountSubIds: Map<String, Int>,
-        lookupCache: MutableMap<String, Pair<String?, String?>>
+        lookupCache: MutableMap<String, Pair<String?, String?>>,
+        blockedNumbers: Set<String>
     ): CuteCallLogEntity {
         val id = cursor.getLong(columns.id)
         val number = cursor.getString(columns.number).orEmpty()
@@ -150,7 +156,8 @@ class CallLogsRepository(
             presentation = presentation,
             type = callType,
             photo = if (!photo.isNullOrEmpty()) photo else resolvedPhoto,
-            sim = sim
+            sim = sim,
+            isBlocked = blockedNumbers.containsBlockedNumber(number)
         )
     }
 
@@ -184,6 +191,9 @@ class CallLogsRepository(
         val lookupCache = mutableMapOf<String, Pair<String?, String?>>()
         val sims = if (simsRepository.hasMultipleSims()) simsRepository.simLookup() else emptyMap()
         val accountSubIds = if (sims.isNotEmpty()) simsRepository.accountIdToSubId() else emptyMap()
+
+        // one query for the whole list, see [blockedNumberSet]
+        val blockedNumbers = context.blockedNumberSet()
 
         context.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
@@ -231,7 +241,14 @@ class CallLogsRepository(
                 // a run is represented by its first call, like groupSubsequentlyBy()
                 cursor.moveToPosition(rows.first)
                 GroupedCallLog(
-                    log = readCallLog(cursor, columns, sims, accountSubIds, lookupCache).toDomain(
+                    log = readCallLog(
+                        cursor,
+                        columns,
+                        sims,
+                        accountSubIds,
+                        lookupCache,
+                        blockedNumbers
+                    ).toDomain(
                         context
                     ),
                     count = rows.last - rows.first + 1,

@@ -1,5 +1,6 @@
 package com.sosauce.cinnamon.core.ui.components.buttons
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -40,7 +41,7 @@ fun LongClickButton(
 ) {
 
     val isPressed by interactionSource.collectIsPressedAsState()
-    val corners by animateDpAsState(if (isPressed) 8.dp else 50.dp)
+    val corners = 16.dp
 
     Row(
         modifier = modifier
@@ -49,7 +50,7 @@ fun LongClickButton(
             .background(colors.containerColor)
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = ripple(),
+                indication = LocalIndication.current,
                 onClick = onClick,
                 onLongClick = onLongClick
             )

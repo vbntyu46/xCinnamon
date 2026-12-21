@@ -16,7 +16,14 @@ data class CuteContact(
     val accountName: String = "",
     val accountType: String? = null,
     val phoneNumbers: List<ContactPhone> = emptyList()
-)
+) {
+    /**
+     * A contact counts as blocked when every number it has is in the blocked list: blocking one of
+     * their numbers doesn't hide the others.
+     */
+    val isBlocked: Boolean
+        get() = phoneNumbers.isNotEmpty() && phoneNumbers.all { it.isBlocked }
+}
 
 data class CuteRawContact(
     val id: Long,

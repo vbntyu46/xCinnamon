@@ -9,8 +9,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
-import com.sosauce.nekobites.components.settings.SelectableTile
-
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
 @Composable
 fun SimSelector(
     simCard: CuteSimCard,

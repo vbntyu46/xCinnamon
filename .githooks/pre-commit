@@ -1,0 +1,99 @@
+#!/bin/sh
+#
+# Blocks signing material and credentials from reaching a commit.
+#
+# This repository's remote is a PUBLIC GitHub repo, so anything committed here is
+# public forever even if the file is deleted from a later commit. The checks run
+# against the staged content, which means `git add -f` does not get around them.
+#
+# Bypass one commit deliberately with:  ALLOW_SECRETS=1 git commit ...
+
+set -u
+
+if [ "${ALLOW_SECRETS:-0}" = "1" ]; then
+    echo "pre-commit: WARNING secret checks bypassed for this commit." >&2
+    exit 0
+fi
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+patterns_file=$(mktemp "${TMPDIR:-/tmp}/precommit-patterns.XXXXXX")
+trap 'rm -f "$patterns_file"' EXIT HUP INT TERM
+
+# --- 1. paths that must never be tracked -------------------------------------------
+cat > "$patterns_file" <<'EOF'
+\.jks$
+\.keystore$
+\.p12$
+\.pfx$
+\.der$
+\.crt$
+\.pem$
+\.key$
+\.p8$
+\.mobileprovision$
+^keystore(\.|-)[A-Za-z0-9_.-]*$
+^key\.properties$
+^signing[A-Za-z0-9_.-]*\.properties$
+^secrets[A-Za-z0-9_.-]*\.properties$
+^local\.properties$
+(^|/)\.env($|\.)
+(^|/)google-services\.json$
+(^|/)[A-Za-z0-9_.-]*credentials[A-Za-z0-9_.-]*\.json$
+(^|/)client_secret[A-Za-z0-9_.-]*\.json$
+(^|/)token\.json$
+(^|/)oauth\.json$
+(^|/)keystore\.b64$
+(^|/)my-release-key\.jks$
+EOF
+
+violations=$(printf '%s\n' "$staged" | grep -E -f "$patterns_file")
+
+if [ -n "$violations" ]; then
+    echo "" >&2
+    echo "pre-commit: refusing to commit signing material / credentials:" >&2
+    printf '%s\n' "$violations" | sed 's/^/  - /' >&2
+    echo "" >&2
+    echo "These belong in GitHub Secrets (see .github/KEYSTORE_SETUP.md), not in git." >&2
+    echo "If you really mean it: ALLOW_SECRETS=1 git commit ..." >&2
+    exit 1
+fi
+
+# --- 2. secrets hiding inside otherwise normal files -------------------------------
+# Matched against the staged blob rather than the working tree, so a file that is
+# fixed on disk but still staged with the secret in it fails too. Binary files are
+# skipped here; the path rules above are what stop a real keystore.
+cat > "$patterns_file" <<'EOF'
+-----BEGIN [A-Z ]*PRIVATE KEY-----
+ghp_[A-Za-z0-9]{36}
+github_pat_[A-Za-z0-9_]{50,}
+glpat-[A-Za-z0-9_-]{20}
+xox[baprs]-[A-Za-z0-9-]{10,}
+AIza[0-9A-Za-z_-]{35}
+AKIA[0-9A-Z]{16}
+ASIA[0-9A-Z]{16}
+eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.
+MII[A-Za-z][A-Za-z0-9+/]{100,}
+(^|[^A-Za-z0-9+/=])[A-Za-z0-9+/]{400,}=*($|[^A-Za-z0-9+/=])
+(storePassword|keyPassword|signingPassword|api_?key|access_?token|secret_?key)[[:space:]]*[=:][[:space:]]*["'][^"'$]{8,}["']
+EOF
+
+found=0
+for f in $staged; do
+    hits=$(git cat-file blob ":$f" 2>/dev/null | grep -InE -f "$patterns_file" | head -3)
+    [ -z "$hits" ] && continue
+    found=1
+    printf '%s\n' "  $f:" >&2
+    printf '%s\n' "$hits" | cut -c1-160 | sed 's/^/    /' >&2
+done
+
+if [ "$found" -eq 1 ]; then
+    echo "" >&2
+    echo "pre-commit: the staged content above looks like a key or a token." >&2
+    echo "Move it to GitHub Secrets or a local ignored file, then commit again." >&2
+    echo "False positive? Check the line, then: ALLOW_SECRETS=1 git commit ..." >&2
+    exit 1
+fi
+
+exit 0

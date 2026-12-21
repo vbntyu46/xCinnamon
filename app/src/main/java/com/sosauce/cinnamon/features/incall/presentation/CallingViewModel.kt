@@ -13,6 +13,7 @@ import com.sosauce.cinnamon.core.utils.getContactId
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsDao
 import com.sosauce.cinnamon.features.incall.AudioRoute
 import com.sosauce.cinnamon.features.incall.CallLauncher
+import com.sosauce.cinnamon.features.incall.CallState
 import com.sosauce.cinnamon.features.incall.InCallRepository
 import com.sosauce.cinnamon.features.incall.InCallState
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
@@ -61,7 +62,10 @@ class CallingViewModel(
         }
         .onStart { emit(null) }
 
-    val state = combine(callingStateMapper.callingState, poster) { state, poster ->
+    val state = combine(
+        callingStateMapper.callingState,
+        poster
+    ) { state, poster ->
         state.copy(poster = poster)
     }.stateIn(
         viewModelScope,
@@ -149,7 +153,6 @@ data class CallingState(
     val isHdAudio: Boolean = false,
     val isWifiCall: Boolean = false,
     val otherCall: OtherCall? = null // second call (call waiting / on hold), null when there's only one call
-
 )
 
 /**

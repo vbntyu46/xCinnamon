@@ -91,3 +91,6 @@ Enjoying Cinnamon ? Then please consider giving a ⭐️ to support a teen devel
 
 
 </p>
+# Cinnamon
+# Cinnamon
+# Cinnam

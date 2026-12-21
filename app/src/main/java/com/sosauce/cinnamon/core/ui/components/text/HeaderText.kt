@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun HeaderText(
@@ -13,7 +14,7 @@ fun HeaderText(
 ) {
     Text(
         text = text,
-        color = MaterialTheme.colorScheme.primary,
+        color = styleColors().primary,
         modifier = Modifier.padding(horizontal = 34.dp, vertical = 8.dp)
     )
 }

@@ -1,30 +1,31 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sosauce.cinnamon.core.ui.components.dialogs
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEachIndexed
+import androidx.compose.ui.util.fastForEach
 import com.sosauce.cinnamon.R
-import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
-import com.sosauce.cinnamon.core.ui.components.items.CuteListItemDefaults
+import com.sosauce.cinnamon.core.ui.glass.CinnamonGlassDialog
+import com.sosauce.cinnamon.core.ui.glass.GlassIcon
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
+import com.sosauce.cinnamon.core.ui.style.StyledDialogButton
+import com.sosauce.cinnamon.core.ui.style.StyledOptionCard
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * Asks which SIM to call with, when there are multiple SIMs and no default one.
@@ -35,48 +36,39 @@ fun SimPickerDialog(
     onPickSim: (SimChoice) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    AlertDialog(
+    CinnamonGlassDialog(
         onDismissRequest = onDismissRequest,
-        icon = {
-            Image(
-                painter = painterResource(R.drawable.sim_card_filled),
-                contentDescription = null
-            )
-        },
-        title = { Text(stringResource(R.string.call_with)) },
-        confirmButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                shapes = ButtonDefaults.shapes()
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-        text = {
-            Column {
-                Text(
-                    text = state.number.beautifyNumber(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-                state.sims.fastForEachIndexed { index, sim ->
-                    CuteListItem(
-                        onClick = { onPickSim(sim) },
-                        shape = CuteListItemDefaults.getItemShape(index, state.sims.count()),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.sim_card_filled),
-                                contentDescription = null,
-                                tint = Color(sim.color),
-                                modifier = Modifier.padding(start = 10.dp)
-                            )
-                        }
-                    ) {
-                        Text(sim.label.ifEmpty { stringResource(R.string.unknown) })
+        title = stringResource(R.string.call_with),
+        summary = state.number.beautifyNumber()
+    ) { dismissThen ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.sims.fastForEach { sim ->
+                StyledOptionCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    onClick = { dismissThen { onPickSim(sim) } }
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GlassIcon(
+                            icon = R.drawable.sim_card_filled,
+                            contentDescription = null,
+                            tint = Color(sim.color)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = sim.label.ifEmpty { stringResource(R.string.unknown) },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MiuixTheme.colorScheme.onSurfaceContainer
+                        )
                     }
                 }
             }
+            Spacer(Modifier.height(4.dp))
+            StyledDialogButton(
+                text = stringResource(R.string.cancel),
+                onClick = { dismissThen(onDismissRequest) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    )
+    }
 }

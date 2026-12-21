@@ -14,10 +14,10 @@ import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberInitialScreen
 import com.sosauce.cinnamon.core.utils.DefaultTabOption
-import com.sosauce.nekobites.components.settings.SelectableTile
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsPicker
-
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun SettingsNavigation() {
 
@@ -41,12 +41,12 @@ fun SettingsNavigation() {
                     selected = selected,
                     onClick = { initialScreen = screen.value },
                     label = stringResource(screen.label),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    containerColor = styleColors().surfaceContainerHighest
                 ) {
                     Icon(
                         painter = painterResource(screen.icon),
                         contentDescription = null,
-                        tint = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        tint = contentColorFor(styleColors().surfaceContainerHighest)
                     )
                 }
             }

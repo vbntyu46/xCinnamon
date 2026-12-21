@@ -1,5 +1,6 @@
 package com.sosauce.chocola.core.designsystem.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.sosauce.cinnamon.core.ui.components.SelectionCheckbox
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 
@@ -61,6 +63,7 @@ fun FavoriteItem(
 ) {
     val interactionSource = rememberInteractionSource()
     val isPressed by interactionSource.collectIsPressedAsState()
+    val colors = styleColors()
 
     val cardScale by animateFloatAsState(
         targetValue = if (isPressed || isSelected) 0.95f else 1f,
@@ -81,7 +84,7 @@ fun FavoriteItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(colors.surfaceContainer)
                 .combinedClickable(
                     interactionSource = interactionSource,
                     onClick = onClick,
@@ -107,7 +110,7 @@ fun FavoriteItem(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 ),
                 modifier = Modifier.basicMarquee(),
@@ -159,6 +162,7 @@ fun FavoriteBubble(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int
 ) {
+    val colors = styleColors()
 
     Box(modifier = modifier) {
         Box(
@@ -167,23 +171,23 @@ fun FavoriteBubble(
                 .offset(x = 3.dp, y = 3.dp)
                 .size(12.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = MaterialShapes.Circle.toShape()
+                    color = colors.primary,
+                    shape = CircleShape
                 )
         )
         Box(
             modifier = Modifier
                 .size(25.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = MaterialShapes.Circle.toShape()
+                    color = colors.primary,
+                    shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onError,
+                tint = colors.onError,
                 modifier = Modifier.size(15.dp)
             )
         }

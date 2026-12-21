@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
@@ -58,6 +59,7 @@ fun ContactInfos(
     val resources = LocalResources.current
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val colors = styleColors()
     val hasInfo =
         state.contact.phoneNumbers.isNotEmpty() || state.details.emails.isNotEmpty() || state.details.addresses.isNotEmpty()
     val emailOffset = state.contact.phoneNumbers.count()
@@ -100,7 +102,7 @@ fun ContactInfos(
                             )
                         },
                         shape = CuteListItemDefaults.getItemShape(index, infoItemCount),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                        backgroundColor = colors.surfaceContainer,
                         leadingContent = {
                             InfoLeadingIcon(icon = R.drawable.phone, visible = index == 0)
                         },
@@ -155,7 +157,7 @@ fun ContactInfos(
                             emailOffset + index,
                             infoItemCount
                         ),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                        backgroundColor = colors.surfaceContainer,
                         leadingContent = {
                             InfoLeadingIcon(icon = R.drawable.email, visible = index == 0)
                         },
@@ -216,7 +218,7 @@ fun ContactInfos(
                             addressOffset + index,
                             infoItemCount
                         ),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                        backgroundColor = colors.surfaceContainer,
                         leadingContent = {
                             InfoLeadingIcon(icon = R.drawable.address, visible = index == 0)
                         }
@@ -250,7 +252,7 @@ fun ContactInfos(
                         }
                     },
                     shape = CuteListItemDefaults.getItemShape(index, aboutItemCount),
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                    backgroundColor = colors.surfaceContainer,
                     leadingContent = {
                         InfoLeadingIcon(icon = R.drawable.website, visible = index == 0)
                     }
@@ -263,7 +265,7 @@ fun ContactInfos(
                         eventOffset + index,
                         aboutItemCount
                     ),
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                    backgroundColor = colors.surfaceContainer,
                     leadingContent = {
                         InfoLeadingIcon(icon = R.drawable.event, visible = index == 0)
                     }
@@ -276,7 +278,7 @@ fun ContactInfos(
                             "Custom"
                         ).toString(),
                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = colors.onSurfaceVariant
                         )
                     )
                 }
@@ -285,7 +287,7 @@ fun ContactInfos(
                 CuteListItem(
                     onClick = null,
                     shape = CuteListItemDefaults.getItemShape(noteOffset, aboutItemCount),
-                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                    backgroundColor = colors.surfaceContainer,
                     leadingContent = {
                         Icon(
                             painter = painterResource(R.drawable.note),
@@ -304,7 +306,7 @@ fun ContactInfos(
                     }
                 },
                 shape = CuteListItemDefaults.getItemShape(ringtoneOffset, aboutItemCount),
-                backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                backgroundColor = colors.surfaceContainer,
                 leadingContent = {
                     InfoLeadingIcon(icon = R.drawable.ringtone, visible = true)
                 }
@@ -321,7 +323,7 @@ fun ContactInfos(
                 Text(
                     text = stringResource(R.string.ringtone),
                     style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 )
             }
@@ -348,6 +350,8 @@ private fun InfoTypeLabel(
     typeLabel: CharSequence,
     isDefault: Boolean
 ) {
+    val colors = styleColors()
+
     Text(
         text = buildString {
             append(typeLabel)
@@ -357,7 +361,7 @@ private fun InfoTypeLabel(
             }
         },
         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = colors.onSurfaceVariant
         )
     )
 }

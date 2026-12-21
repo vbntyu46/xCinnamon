@@ -11,36 +11,32 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
@@ -53,6 +49,8 @@ import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationActions
 import com.sosauce.nekobites.animations.AnimatedCounter
+import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidCapsule
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.sweetselect.SweetSelectState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -71,6 +69,7 @@ fun SelectedTopBar(
     val clipboard = LocalClipboard.current
     var showDeleteMsgDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val colors = styleColors()
 
     if (showDeleteMsgDialog) {
         AlertDialog(
@@ -105,38 +104,34 @@ fun SelectedTopBar(
                         )
                         sweetSelectState.clearSelected()
                         showDeleteMsgDialog = false
-                    },
-                    shapes = ButtonDefaults.shapes()
+                    }
                 ) {
                     Text(stringResource(R.string.delete))
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showDeleteMsgDialog = false },
-                    shapes = ButtonDefaults.shapes()
+                    onClick = { showDeleteMsgDialog = false }
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
             }
         )
     }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    // the same liquid glass capsule the contacts / call log selection bars use: the raw M3 tonal
+    // surface it used to draw here stayed Material chrome while the style was ZeroUI
+    LiquidCapsule(
         modifier = Modifier
             .selfAlignHorizontally()
             .fillMaxWidth(0.95f)
-            .statusBarsPadding()
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(6.dp)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
     ) {
         Button(
             onClick = onUnselectAll,
-            shapes = ButtonDefaults.shapes(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface
+                containerColor = colors.surfaceContainerHighest,
+                contentColor = colors.onSurface
             )
         ) {
             Icon(
@@ -166,7 +161,6 @@ fun SelectedTopBar(
                             Screen.Forwarding(message)
                         )
                     },
-                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.forward),
@@ -189,7 +183,6 @@ fun SelectedTopBar(
                         }
                         onUnselectAll()
                     },
-                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.copy_filled),
@@ -199,8 +192,7 @@ fun SelectedTopBar(
             }
         }
         IconButton(
-            onClick = onSelectAll,
-            shapes = IconButtonDefaults.shapes()
+            onClick = onSelectAll
         ) {
             Icon(
                 painter = painterResource(R.drawable.select_all),
@@ -209,14 +201,11 @@ fun SelectedTopBar(
         }
         FilledIconButton(
             onClick = { showDeleteMsgDialog = true },
-            shapes = IconButtonDefaults.shapes(),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                containerColor = colors.errorContainer,
+                contentColor = colors.onErrorContainer
             ),
-            modifier = Modifier.size(
-                IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)
-            )
+            modifier = Modifier.size(40.dp)
         ) {
             Icon(
                 painter = painterResource(R.drawable.delete_filled),

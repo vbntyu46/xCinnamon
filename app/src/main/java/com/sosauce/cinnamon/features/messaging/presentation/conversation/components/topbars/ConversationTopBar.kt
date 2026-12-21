@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +48,7 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun ConversationTopBar(
@@ -78,13 +79,13 @@ fun ConversationTopBar(
             onClick = { showBlockDialog = true },
             text = if (isSoloParticipantBlocked) R.string.unblock else R.string.block,
             icon = R.drawable.block,
-            tint = MaterialTheme.colorScheme.error
+            tint = styleColors().error
         ),
         MoreOptions(
             onClick = { showDeleteDialog = true },
             text = R.string.delete,
             icon = R.drawable.delete,
-            tint = MaterialTheme.colorScheme.error
+            tint = styleColors().error
         )
     )
 
@@ -123,8 +124,8 @@ fun ConversationTopBar(
                 onClick = { onNavigate(Screen.Conversations) },
                 shapes = IconButtonDefaults.shapes(),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = styleColors().surfaceContainerHighest,
+                    contentColor = styleColors().onSurface
                 )
             ) {
                 Icon(
@@ -161,7 +162,7 @@ fun ConversationTopBar(
                     Text(
                         text = it,
                         style = MaterialTheme.typography.bodySmallEmphasized,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = styleColors().onSurfaceVariant,
                         maxLines = 1,
                         modifier = Modifier.basicMarquee()
                     )

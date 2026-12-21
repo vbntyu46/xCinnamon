@@ -19,6 +19,7 @@ import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.settings.BackupUiState
 import com.sosauce.nekobites.components.Spacer
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun SmsBackupDialog(
@@ -55,13 +56,13 @@ fun SmsBackupDialog(
                 Icon(
                     painter = painterResource(R.drawable.warning),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
+                    tint = styleColors().error
                 )
                 Spacer(10.dp)
                 Text(
                     text = stringResource(R.string.backup_mms_note),
                     style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                        color = MaterialTheme.colorScheme.error
+                        color = styleColors().error
                     )
                 )
             }

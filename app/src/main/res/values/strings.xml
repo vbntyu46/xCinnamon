@@ -361,6 +361,7 @@
     </plurals>
     <string name="set">Set</string>
     <string name="select_time">Select time</string>
+    <string name="select_date">Select date</string>
     <string name="device">Device</string>
     <string name="no_sim_name">No name</string>
     <string name="no_carrier">No carrier</string>
@@ -411,4 +412,33 @@
         <item quantity="one">%d message</item>
         <item quantity="other">%d messages</item>
     </plurals>
+
+    <!-- Interface style & blocking -->
+    <string name="ui_style">Interface style</string>
+    <string name="ui_style_desc">Component set used by the whole app</string>
+    <string name="ui_style_zeroui">ZeroUI</string>
+    <string name="ui_style_material3">Material 3</string>
+    <string name="ui_style_switch_title">Switch interface style?</string>
+    <string name="ui_style_switch_desc">Cinnamon will switch to %1$s and fully reload its interface. Your conversations, drafts and settings are kept.</string>
+    <string name="ui_style_apply">Apply &amp; reload</string>
+    <string name="block_not_allowed">Set Cinnamon as the default phone or SMS app to block numbers</string>
+    <string name="unblocked_one">Unblocked %1$s</string>
+    <string name="unblock_one_fail">Couldn\'t unblock %1$s</string>
+    <string name="unblock_contact_u_sure">Are you sure you want to unblock %1$s ? All their blocked phone numbers and email addresses will be unblocked.</string>
+
+    <!-- Call confirmation & blocked marker -->
+    <string name="confirm_call_title">Call %1$s ?</string>
+    <string name="confirm_before_call">Confirm before calling</string>
+    <string name="confirm_before_call_desc">Ask for confirmation before placing a call, so a stray tap can\'t dial on its own</string>
+    <string name="blocked_number">Blocked number</string>
+    <!-- Call log deletion confirmation -->
+    <plurals name="delete_call_logs">
+        <item quantity="one">Delete %d call log ?</item>
+        <item quantity="other">Delete %d call logs ?</item>
+    </plurals>
+    <plurals name="delete_call_logs_u_sure">
+        <item quantity="one">Are you sure you want to delete %d call log ? This action cannot be undone !</item>
+        <item quantity="other">Are you sure you want to delete %d call logs ? This action cannot be undone !</item>
+    </plurals>
+
 </resources>

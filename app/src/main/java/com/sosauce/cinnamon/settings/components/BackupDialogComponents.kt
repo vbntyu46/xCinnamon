@@ -2,6 +2,11 @@
 
 package com.sosauce.cinnamon.settings.components
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.state.ToggleableState
+import com.sosauce.cinnamon.core.ui.style.StyledLinearProgressIndicator as LinearProgressIndicator
+import com.sosauce.cinnamon.core.ui.style.StyledLabelTextField as TextField
+import com.sosauce.cinnamon.core.ui.style.StyledCheckbox as Checkbox
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,17 +18,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
@@ -38,6 +40,7 @@ import com.sosauce.cinnamon.core.ui.ValidFileNameTransformation
 import com.sosauce.cinnamon.features.messaging.data.backup.ImportStrategy
 import com.sosauce.cinnamon.settings.BackupUiState
 import com.sosauce.cinnamon.settings.ImportSession
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 /**
  * Shared backup progress UI. When unknown (e.g. right before the
@@ -60,12 +63,12 @@ fun BackupProgressIndicator(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (progress != null) {
-            LinearWavyProgressIndicator(
-                progress = { progress },
+            LinearProgressIndicator(
+                progress = progress,
                 modifier = Modifier.fillMaxWidth()
             )
         } else {
-            LinearWavyProgressIndicator(
+            LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -76,7 +79,7 @@ fun BackupProgressIndicator(
                 stringResource(R.string.backup_exporting_generic)
             },
             style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = styleColors().onSurfaceVariant
             )
         )
     }
@@ -102,10 +105,11 @@ fun ImportStrategySelector(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                RadioButton(
-                    selected = strategy == option,
+                Checkbox(
+                    state = ToggleableState(strategy == option),
                     onClick = { onStrategyChange(option) },
-                    enabled = enabled
+                    enabled = enabled,
+                    modifier = Modifier.padding(end = 12.dp, top = 6.dp, bottom = 6.dp)
                 )
                 Text(
                     text = stringResource(
@@ -164,21 +168,14 @@ fun <T> BackupDialog(
         item {
             TextField(
                 state = fileNameState,
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent
-                ),
-                label = {
-                    Text(
-                        text = stringResource(R.string.backup_file_name, fileExtension)
-                    )
-                },
+                label = stringResource(R.string.backup_file_name, fileExtension),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 inputTransformation = ValidFileNameTransformation,
                 enabled = !isExporting,
-                modifier = Modifier.fillMaxWidth()
+                // a little away from the title, the floating label sat right against it
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FileNameTopPadding)
             )
         }
         item {
@@ -198,7 +195,7 @@ fun <T> BackupDialog(
                     Text(
                         text = missingPermissionText,
                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                            color = MaterialTheme.colorScheme.error
+                            color = styleColors().error
                         )
                     )
                 }
@@ -209,7 +206,7 @@ fun <T> BackupDialog(
                     Text(
                         text = emptyText,
                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = styleColors().onSurfaceVariant
                         )
                     )
                 }
@@ -281,8 +278,9 @@ fun <T, K : Any> ImportDialog(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    color = styleColors().onSurfaceVariant
+                ),
+                modifier = Modifier.padding(top = FileNameTopPadding)
             )
         }
 
@@ -347,6 +345,9 @@ fun <T, K : Any> ImportDialog(
     }
 }
 
+/** Space between the dialog title and the file name (backup field / imported file). */
+private val FileNameTopPadding = 8.dp
+
 /**
  * Frame of the backup and import dialogs, can't be dismissed while [busy]
  */
@@ -382,7 +383,12 @@ private fun MigrationDialog(
                 enabled = confirmEnabled,
                 shapes = ButtonDefaults.shapes()
             ) {
-                Text(confirmText)
+                // "Start backup" wraps on two lines in the half-width dialog button: without
+                // the alignment the lines were start-aligned and looked off-center
+                Text(
+                    text = confirmText,
+                    textAlign = TextAlign.Center
+                )
             }
         },
         dismissButton = {
@@ -391,7 +397,10 @@ private fun MigrationDialog(
                 enabled = !busy,
                 shapes = ButtonDefaults.shapes()
             ) {
-                Text(stringResource(R.string.cancel))
+                Text(
+                    text = stringResource(R.string.cancel),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     )
@@ -430,7 +439,7 @@ private fun SelectionHeader(
         Text(
             text = "$selectedCount/$totalCount",
             style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = styleColors().onSurfaceVariant
             )
         )
     }
@@ -452,9 +461,10 @@ private fun SelectableRow(
         modifier = Modifier.fillMaxWidth()
     ) {
         Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
+            state = ToggleableState(checked),
+            onClick = { onCheckedChange(!checked) },
+            enabled = enabled,
+            modifier = Modifier.padding(end = 12.dp, top = 8.dp, bottom = 8.dp)
         )
         Column(
             modifier = Modifier.weight(1f)
@@ -471,7 +481,7 @@ private fun SelectableRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = styleColors().onSurfaceVariant
                     )
                 )
             }

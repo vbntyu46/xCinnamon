@@ -2,6 +2,10 @@
 
 package com.sosauce.cinnamon.settings
 
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.sosauce.cinnamon.core.ui.style.StyledBottomSheet
+import com.sosauce.cinnamon.core.ui.style.StyledCard
+import com.sosauce.cinnamon.core.ui.style.StyledListRow
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.content.Context
@@ -9,12 +13,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -34,8 +36,8 @@ import androidx.compose.ui.util.fastForEachIndexed
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.copyMutate
 import com.sosauce.cinnamon.core.utils.getItemShape
-import com.sosauce.nekobites.components.settings.SettingsClickable
-import com.sosauce.nekobites.components.settings.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsClickable
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -61,57 +63,42 @@ fun SettingsContacts() {
 
         }
 
-    if (showContactsImportSheet) {
-        ModalBottomSheet(
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden
-            ),
-            onDismissRequest = { showContactsImportSheet = false }
+    // HyperOS bottom sheet (Miuix WindowBottomSheet) / Material ModalBottomSheet
+    StyledBottomSheet(
+        show = showContactsImportSheet,
+        title = "Choose where to save imported contacts",
+        onDismissRequest = { showContactsImportSheet = false }
+    ) {
+        val accounts = remember(showContactsImportSheet) {
+            accountManager.accounts.toList().copyMutate { add(Account("Device", "device")) }
+        }
+
+        StyledCard(
+            modifier = Modifier.padding(bottom = 12.dp),
+            color = MiuixTheme.colorScheme.secondaryContainer
         ) {
-
-            val accounts =
-                accountManager.accounts.toList().copyMutate { add(Account("Device", "device")) }
-
-            Column {
-                Text(
-                    text = "Choose where to save imported contacts",
-                    style = MaterialTheme.typography.titleSmallEmphasized.copy(
-                        textAlign = TextAlign.Start
-                    ),
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            accounts.fastForEachIndexed { _, account ->
+                StyledListRow(
+                    title = account.name,
+                    summary = if (account.type == "device") {
+                        "Contacts may not sync or be available on other devices"
+                    } else null,
+                    startAction = {
+                        Icon(
+                            painter = painterResource(R.drawable.mobile),
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.onBackground,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .alpha(if (account.type == "device") 1f else 0f)
+                        )
+                    },
+                    onClick = {
+                        importSource = account.type to account.name
+                        vcfPicker.launch(arrayOf("text/vcard", "text/x-vcard"))
+                        showContactsImportSheet = false
+                    }
                 )
-                accounts.fastForEachIndexed { index, account ->
-                    DropdownMenuItem(
-                        onClick = {
-                            importSource = account.type to account.name
-                            vcfPicker.launch(arrayOf("text/vcard", "text/x-vcard"))
-                            showContactsImportSheet = false
-                        },
-                        leadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.mobile),
-                                contentDescription = null,
-                                modifier = Modifier.alpha(if (account.type == "device") 1f else 0f)
-                            )
-                        },
-                        text = {
-                            Column {
-                                Text(account.name)
-
-                                if (account.type == "device") {
-                                    Text(
-                                        text = "Contacts may not sync or be available on other devices",
-                                        style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    )
-                                }
-
-                            }
-                        },
-                        shape = MenuDefaults.getItemShape(index, accounts.lastIndex)
-                    )
-                }
             }
         }
     }

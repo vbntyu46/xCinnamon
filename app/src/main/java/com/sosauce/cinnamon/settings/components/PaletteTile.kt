@@ -21,8 +21,8 @@ import com.materialkolor.rememberDynamicMaterialThemeState
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.toPaletteStyle
-import com.sosauce.nekobites.components.settings.SelectableTile
-
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun PaletteTile(
     paletteStyle: String,
@@ -37,7 +37,7 @@ fun PaletteTile(
         else -> false
     }
     val state = rememberDynamicMaterialThemeState(
-        seedColor = MaterialTheme.colorScheme.primary,
+        seedColor = styleColors().primary,
         isDark = isDark,
         isAmoled = theme == CuteTheme.AMOLED,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
@@ -50,7 +50,7 @@ fun PaletteTile(
         label = paletteStyle
     ) {
         DynamicMaterialExpressiveTheme(state = state, animate = true) {
-            val scheme = MaterialTheme.colorScheme
+            val scheme = styleColors()
             val quarters =
                 listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.primaryContainer)
             Canvas(Modifier

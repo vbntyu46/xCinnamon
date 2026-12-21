@@ -92,11 +92,16 @@ class DialerViewModel(
 
     val state = combine(
         pager.favorites,
-        pager.loaded
-    ) { favorites, loaded ->
+        pager.loaded,
+        searchResults
+    ) { favorites, loaded, matches ->
         DialerState(
             isLoading = !loaded || favorites == null,
-            favorites = favorites.orEmpty()
+            // favorites aren't paged, so they used to stay on screen while dialing: tapping one of
+            // them then called a contact that has nothing to do with the typed number
+            favorites = favorites
+                ?.filter { matches == null || it.id in matches }
+                .orEmpty()
         )
     }.stateIn(
         viewModelScope,

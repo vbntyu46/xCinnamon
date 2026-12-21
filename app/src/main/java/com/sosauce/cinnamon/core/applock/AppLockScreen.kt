@@ -5,13 +5,14 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +56,7 @@ fun AppLockScreen(
     BackHandler(onBack = onExit)
 
     Surface(
-        color = MaterialTheme.colorScheme.background,
+        color = styleColors().background,
         modifier = modifier.fillMaxSize()
     ) {
         PinVerification(

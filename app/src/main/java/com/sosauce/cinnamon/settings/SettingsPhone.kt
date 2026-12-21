@@ -8,15 +8,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.datastore.rememberEnableT9Dialing
 import com.sosauce.cinnamon.core.datastore.rememberGroupSubsequentCalls
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
 import com.sosauce.cinnamon.settings.components.AskEveryTimeSelector
 import com.sosauce.cinnamon.settings.components.PhoneAccountHandleSelector
-import com.sosauce.nekobites.components.settings.SettingsEmptyState
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsPicker
-import com.sosauce.nekobites.components.settings.SettingsSwitch
+import com.sosauce.cinnamon.core.ui.miuix.SettingsEmptyState
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
+import com.sosauce.cinnamon.core.ui.miuix.SettingsSwitch
 import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 
@@ -25,6 +26,7 @@ fun SettingsPhone() {
 
     var groupSubCalls by rememberGroupSubsequentCalls()
     var t9Dialing by rememberEnableT9Dialing()
+    var confirmBeforeCall by rememberConfirmBeforeCall()
     var proximitySensor by rememberProximitySensorInCall()
     val simsViewModel = koinViewModel<SimsViewModel>()
     val allHandles = remember(simsViewModel) {
@@ -84,6 +86,12 @@ fun SettingsPhone() {
             title = stringResource(R.string.group_sub_calls),
             checked = groupSubCalls,
             onCheckedChange = { groupSubCalls = !groupSubCalls }
+        )
+        SettingsSwitch(
+            title = stringResource(R.string.confirm_before_call),
+            description = stringResource(R.string.confirm_before_call_desc),
+            checked = confirmBeforeCall,
+            onCheckedChange = { confirmBeforeCall = !confirmBeforeCall }
         )
         SettingsSwitch(
             title = stringResource(R.string.proximity_sensor),

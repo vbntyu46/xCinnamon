@@ -38,12 +38,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -98,12 +97,13 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationTopBar
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.SelectedTopBar
 import com.sosauce.nekobites.animations.bouncySpec
-import com.sosauce.nekobites.components.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import net.engawapg.lib.zoomable.ExperimentalZoomableApi
 import kotlin.math.abs
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -436,10 +436,10 @@ private fun LazyItemScope.ConversationMessageItem(
                 Text(
                     text = message.date,
                     style = MaterialTheme.typography.labelLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = styleColors().onSecondaryContainer,
                     modifier = Modifier
                         .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            color = styleColors().secondaryContainer,
                             shape = RoundedCornerShape(50)
                         )
                         .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -472,14 +472,15 @@ private fun LazyItemScope.ConversationMessageItem(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                CircularWavyProgressIndicator(
-                                    modifier = Modifier.size(20.dp)
+                                top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+                                    color = styleColors().onSurfaceVariant,
+                                    size = 18.dp
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(R.string.sending),
                                     style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = styleColors().onSurfaceVariant
                                 )
                             }
                         }
@@ -491,14 +492,14 @@ private fun LazyItemScope.ConversationMessageItem(
                                 Icon(
                                     painter = painterResource(R.drawable.info),
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
+                                    tint = styleColors().error,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(R.string.not_sent),
                                     style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = MaterialTheme.colorScheme.error
+                                    color = styleColors().error
                                 )
                             }
                         }
@@ -512,8 +513,8 @@ private fun LazyItemScope.ConversationMessageItem(
 
             val bubbleColor = when {
                 message.body.isEmoji() || message.isScheduled -> Color.Transparent
-                message.type == MessageType.RECEIVED -> MaterialTheme.colorScheme.surfaceContainerHigh
-                else -> MaterialTheme.colorScheme.primary
+                message.type == MessageType.RECEIVED -> styleColors().surfaceContainerHigh
+                else -> styleColors().primary
             }
             if (message.isMms) {
                 MmsBubble(

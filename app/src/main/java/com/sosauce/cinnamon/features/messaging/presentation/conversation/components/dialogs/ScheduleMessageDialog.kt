@@ -4,14 +4,14 @@ package com.sosauce.cinnamon.features.messaging.presentation.conversation.compon
 
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
+import com.sosauce.cinnamon.core.ui.style.StyledDatePickerDialog
+import com.sosauce.cinnamon.core.ui.style.StyledTimePickerDialog
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -47,7 +47,8 @@ fun ScheduleMessageDialog(
     when (step) {
         ScheduleStep.DATE -> {
 
-            DatePickerDialog(
+            StyledDatePickerDialog(
+                state = datePickerState,
                 onDismissRequest = onDismissRequest,
                 confirmButton = {
                     TextButton(
@@ -60,7 +61,8 @@ fun ScheduleMessageDialog(
         }
 
         ScheduleStep.TIME -> {
-            TimePickerDialog(
+            StyledTimePickerDialog(
+                state = timePickerState,
                 onDismissRequest = { step = ScheduleStep.DATE },
                 confirmButton = {
                     TextButton(

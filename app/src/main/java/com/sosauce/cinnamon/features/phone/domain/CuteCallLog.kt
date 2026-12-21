@@ -18,7 +18,11 @@ data class CuteCallLog(
     val location: String?,
     val presentation: CallPresentation,
     val photo: Uri?,
-    val sim: CuteSimCard?
+    val sim: CuteSimCard?,
+    /**
+     * The number is in the system blocked numbers
+     */
+    val isBlocked: Boolean = false
 ) {
     // in most case this should do it
     val hasContactAssociated: Boolean

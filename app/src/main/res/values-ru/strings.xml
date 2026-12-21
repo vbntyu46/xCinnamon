@@ -240,7 +240,7 @@
     <string name="import_preview_sms">%1$d переписок • %2$d сообщений</string>
     <string name="import_preview_contacts">%1$d контактов</string>
     <string name="import_messages_count">%1$d сообщений</string>
-    <string name="backup_file_name">Имя файла резервной копии (%1$s)</string>
+    <string name="backup_file_name">Имя файла (%1$s)</string>
     <string name="backup_contacts_desc">Экспортировать контакты в файл .vcf</string>
     <string name="backup_call_logs">Резервное копирование журналов вызовов</string>
     <string name="backup_call_logs_desc">Экспортировать историю вызовов в файл JSON</string>
@@ -273,7 +273,6 @@
     <string name="generic_error">Произошла ошибка!</string>
     <string name="no_email_app_found">Приложение электронной почты не найдено!</string>
     <string name="google_maps_not_found">Google Maps не найден!</string>
-
 
     <plurals name="delete_msg">
         <item quantity="one">Удалить сообщение?</item>
@@ -351,6 +350,7 @@
     </plurals>
     <string name="set">Установить</string>
     <string name="select_time">Выберите время</string>
+    <string name="select_date">Выбрать дату</string>
     <string name="device">Устройство</string>
     <string name="no_sim_name">Без имени</string>
     <string name="no_carrier">Нет оператора</string>
@@ -401,4 +401,38 @@
         <item quantity="one">%d сообщение</item>
         <item quantity="other">%d сообщений</item>
     </plurals>
+
+    <!-- Interface style & blocking -->
+    <string name="ui_style">Стиль интерфейса</string>
+    <string name="ui_style_desc">Набор компонентов для всего приложения</string>
+    <string name="ui_style_zeroui">ZeroUI</string>
+    <string name="ui_style_material3">Material 3</string>
+    <string name="ui_style_switch_title">Сменить стиль интерфейса?</string>
+    <string name="ui_style_switch_desc">Cinnamon переключится на %1$s и полностью перезагрузит интерфейс. Переписки, черновики и настройки сохранятся.</string>
+    <string name="ui_style_apply">Применить и перезагрузить</string>
+    <string name="block_not_allowed">Чтобы блокировать номера, назначьте Cinnamon приложением для звонков или SMS по умолчанию</string>
+    <string name="unblocked_one">%1$s разблокирован</string>
+    <string name="unblock_one_fail">Не удалось разблокировать %1$s</string>
+    <string name="unblock_contact_u_sure">Разблокировать %1$s? Все заблокированные номера и адреса электронной почты этого контакта будут разблокированы.</string>
+
+    <!-- Call confirmation & blocked marker -->
+    <string name="confirm_call_title">Позвонить %1$s?</string>
+    <string name="confirm_before_call">Подтверждать звонок</string>
+    <string name="confirm_before_call_desc">Спрашивать подтверждение перед совершением звонка, чтобы случайное нажатие не смогло дозвониться</string>
+    <string name="blocked_number">Заблокированный номер</string>
+    <!-- Подтверждение удаления вызовов -->
+    <plurals name="delete_call_logs">
+        <item quantity="one">Удалить %d вызов?</item>
+        <item quantity="few">Удалить %d вызова?</item>
+        <item quantity="many">Удалить %d вызовов?</item>
+        <item quantity="other">Удалить %d вызова?</item>
+    </plurals>
+    <plurals name="delete_call_logs_u_sure">
+        <item quantity="one">Вы уверены, что хотите удалить %d вызов из журнала? Это действие нельзя отменить!</item>
+        <item quantity="few">Вы уверены, что хотите удалить %d вызова из журнала? Это действие нельзя отменить!</item>
+        <item quantity="many">Вы уверены, что хотите удалить %d вызовов из журнала? Это действие нельзя отменить!</item>
+        <item quantity="other">Вы уверены, что хотите удалить %d вызова из журнала? Это действие нельзя отменить!</item>
+    </plurals>
+
+    <!-- Запись разговоров -->
 </resources>

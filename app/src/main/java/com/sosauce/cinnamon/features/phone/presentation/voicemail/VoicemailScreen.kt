@@ -10,12 +10,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +37,10 @@ import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButton
 import com.sosauce.cinnamon.core.ui.components.searchbars.SimpleSearchbar
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.phone.domain.CuteVoicemail
-import com.sosauce.nekobites.components.LoadingBox
-import com.sosauce.nekobites.components.NoXFound
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
 import com.sosauce.sweetselect.rememberSweetSelectState
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun VoicemailScreen(
@@ -102,14 +103,14 @@ fun VoicemailScreen(
                                 sweetSelectState.clearSelected()
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                                containerColor = styleColors().surfaceContainer
                             ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.delete),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
+                                tint = styleColors().error
                             )
                         }
                     }

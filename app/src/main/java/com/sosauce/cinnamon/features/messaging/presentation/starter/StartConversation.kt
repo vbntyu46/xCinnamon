@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.starter
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.fadeIn
@@ -22,12 +23,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -49,6 +49,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.searchbars.SimpleSearchbar
 import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButtonSurface
+import com.sosauce.cinnamon.core.ui.miuix.AnimatedFab
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.beautifyNumber
@@ -61,9 +62,9 @@ import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteCo
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
 import com.sosauce.cinnamon.features.contacts.presentation.contactsList
 import com.sosauce.nekobites.animations.bouncySpec
-import com.sosauce.nekobites.components.LoadingBox
-import com.sosauce.nekobites.components.NoXFound
-
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun SharedTransitionScope.StartConversation(
     state: StartConversationState,
@@ -108,25 +109,22 @@ fun SharedTransitionScope.StartConversation(
                     )
                 },
                 fab = {
+                    // No fade: an alpha layer is an offscreen buffer clipped to the button's
+                    // rectangular bounds, which cut the round glass shadow into a visible square
+                    // while the button slid in. The slide alone keeps the bounce.
                     AnimatedVisibility(
                         visible = state.isGroupChatMode,
-                        enter = slideInVertically(bouncySpec()) { it } + fadeIn(),
-                        exit = slideOutVertically(bouncySpec()) { it } + fadeOut()
+                        enter = slideInVertically(bouncySpec()) { it },
+                        exit = slideOutVertically(bouncySpec()) { it }
                     ) {
-                        FilledIconButton(
+                        AnimatedFab(
                             onClick = {
                                 val threadId = state.selectedNumbers.getThreadIdOrCreate(context)
                                 onNavigate(Screen.ConversationDetails(threadId))
                             },
-                            shape = MaterialShapes.Cookie9Sided.toShape(),
-                            modifier = Modifier.size(56.dp),
+                            icon = R.drawable.check,
                             enabled = state.selectedNumbers.size > 1
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.check),
-                                contentDescription = null
-                            )
-                        }
+                        )
                     }
                 }
             )
@@ -195,15 +193,15 @@ fun SharedTransitionScope.StartConversation(
                                     modifier = Modifier
                                         .size(50.dp)
                                         .background(
-                                            color = MaterialTheme.colorScheme.primary,
-                                            shape = MaterialShapes.Circle.toShape()
+                                            color = styleColors().primary,
+                                            shape = CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.add),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary
+                                        tint = styleColors().onPrimary
                                     )
                                 }
                             }
@@ -218,7 +216,7 @@ fun SharedTransitionScope.StartConversation(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = styleColors().onSurfaceVariant
                                 )
                             )
                         }

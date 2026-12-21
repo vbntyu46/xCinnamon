@@ -2,6 +2,8 @@ package com.sosauce.cinnamon.features.incall
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.app.Notification
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.OutcomeReceiver
 import android.telecom.Call
@@ -11,6 +13,7 @@ import android.telecom.CallEndpointException
 import android.telecom.InCallService
 import android.telecom.TelecomManager
 import androidx.annotation.RequiresApi
+import androidx.core.app.ServiceCompat
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.INCOMING_CALL_FULLSCREEN
 import com.sosauce.cinnamon.core.datastore.dataStore
 import com.sosauce.cinnamon.core.utils.safeStartActivity
@@ -34,6 +37,9 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
 
     private val inCallRepository by inject<InCallRepository>()
     private val callNotificationManager by inject<CallNotificationManager>()
+
+    // last call notification, re-posted when the foreground service starts
+    private var foregroundNotification: Notification? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var notificationJob: Job? = null
 
@@ -109,6 +115,7 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
     }
 
     private fun tearDown() {
+        foregroundNotification = null
         notificationJob?.cancel()
         notificationJob = null
         notifiedKey = null
@@ -165,13 +172,25 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
             }
             ensureActive()
             // Notification first, to ensure foreground priority on Android 10+ before launching the UI
-            startForeground(CallNotificationManager.CALL_NOTIF_ID, notification)
+            foregroundNotification = notification
+            promoteToForeground()
 
             if (launchUiFor == primary.id) {
                 launchUiFor = null
                 if (useFullScreen) launchCallActivity()
             }
         }
+    }
+
+    /** Starts / updates the foreground state for the ongoing call. */
+    private fun promoteToForeground() {
+        val notification = foregroundNotification ?: return
+        ServiceCompat.startForeground(
+            this,
+            CallNotificationManager.CALL_NOTIF_ID,
+            notification,
+            PHONE_CALL_SERVICE_TYPE
+        )
     }
 
     private fun launchCallActivity() {
@@ -265,6 +284,12 @@ class CallService : InCallService(), KoinComponent, CallAudioController {
     }
 
     private enum class NotificationType { INCOMING, OUTGOING, ONGOING }
+
+    private companion object {
+        // inlined constant (API 29), ServiceCompat ignores the types below Android 10
+        @SuppressLint("InlinedApi")
+        const val PHONE_CALL_SERVICE_TYPE = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+    }
 }
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

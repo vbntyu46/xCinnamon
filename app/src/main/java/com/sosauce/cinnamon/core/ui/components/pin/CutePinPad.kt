@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.core.ui.components.pin
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -14,14 +15,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -31,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +49,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidButton
 import com.sosauce.nekobites.animations.rememberAnimatedShape
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import com.sosauce.cinnamon.core.ui.style.isMaterial
+import com.sosauce.cinnamon.core.ui.style.styleColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun CutePinDots(
@@ -70,7 +78,7 @@ fun CutePinDots(
                 Box(
                     Modifier
                         .size(18.dp)
-                        .background(MaterialTheme.colorScheme.primary, MaterialShapes.Cookie4Sided.toShape())
+                        .background(styleColors().primary, CircleShape)
                 )
             }
         }
@@ -145,7 +153,7 @@ fun CutePinPad(
             PinKey(
                 onClick = onConfirm,
                 enabled = enabled && canConfirm,
-                containerColor = MaterialTheme.colorScheme.primary
+                isPrimary = true
             ) {
                 Icon(
                     painter = painterResource(R.drawable.check),
@@ -160,22 +168,51 @@ fun CutePinPad(
 private fun RowScope.PinKey(
     onClick: () -> Unit,
     enabled: Boolean,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    isPrimary: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    Button(
+    if (isMaterial()) {
+        val containerColor = if (isPrimary) styleColors().primary else styleColors().surfaceContainerHighest
+        Button(
+            onClick = onClick,
+            enabled = enabled,
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = containerColor,
+                contentColor = contentColorFor(containerColor)
+            ),
+            contentPadding = ButtonDefaults.ContentPadding,
+            modifier = Modifier
+                .weight(1f)
+                .height(64.dp)
+        ) {
+            content()
+        }
+        return
+    }
+    // Same liquid glass as the other ZeroUI buttons (capsule, refracts the page behind it).
+    LiquidButton(
         onClick = onClick,
         enabled = enabled,
-        shapes = ButtonDefaults.shapes(),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = containerColor,
-            contentColor = contentColorFor(containerColor)
-        ),
-        contentPadding = ButtonDefaults.ContentPadding,
         modifier = Modifier
             .weight(1f)
-            .height(64.dp)
+            .height(60.dp),
+        minHeight = 60.dp,
+        contentPadding = PaddingValues(0.dp)
     ) {
-        content()
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides if (isPrimary) {
+                    MiuixTheme.colorScheme.primary
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceContainer
+                }
+            ) {
+                content()
+            }
+        }
     }
 }

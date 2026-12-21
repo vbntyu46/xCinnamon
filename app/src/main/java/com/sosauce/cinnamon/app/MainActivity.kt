@@ -1,5 +1,6 @@
 package com.sosauce.cinnamon.app
 
+import com.sosauce.cinnamon.core.ui.glass.CinnamonGlassApp
 import android.content.Intent
 import android.content.IntentSender
 import android.os.Bundle
@@ -10,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import com.sosauce.cinnamon.app.navigation.Nav
 import com.sosauce.cinnamon.core.applock.AppLockGate
@@ -20,6 +20,7 @@ import com.sosauce.cinnamon.core.datastore.UserPreferences
 import com.sosauce.cinnamon.core.datastore.rememberLastCrash
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.CrashScreen
+import com.sosauce.cinnamon.core.ui.applyStoredThemeToWindow
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.setup.SetupScreen
 import kotlinx.coroutines.flow.first
@@ -34,13 +35,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installSplashScreen()
         enableEdgeToEdge()
+        // window + bars in the stored theme before the first Compose frame (no white flash)
+        applyStoredThemeToWindow()
         bindAppLockSecureFlag(appLockManager)
 
 
         setContent {
-            CinnamonTheme {
+            CinnamonGlassApp {
                 AppLockGate(
                     onExit = { moveTaskToBack(true) }
                 ) {

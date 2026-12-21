@@ -1,5 +1,6 @@
 package com.sosauce.cinnamon.core.ui.components
 
+import com.sosauce.cinnamon.core.ui.style.StyledCard
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
@@ -9,9 +10,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,17 +37,15 @@ fun ImagePickerCard(
 ) {
     val chooseImageDescription = stringResource(R.string.choose_image)
     Box(modifier = modifier) {
-        Card(
+        StyledCard(
             onClick = onClick,
-            colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
+            cornerRadius = 16.dp,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = 12.dp, end = 12.dp)
                 .semantics {
                     contentDescription = chooseImageDescription
                 },
-            shape = RoundedCornerShape(24.dp),
-
             ) {
             if (image == null) {
                 Icon(

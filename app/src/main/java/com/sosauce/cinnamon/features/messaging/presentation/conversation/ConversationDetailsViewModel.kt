@@ -24,6 +24,8 @@ import com.sosauce.cinnamon.core.MediaManager
 import com.sosauce.cinnamon.core.telephony.message.CuteTelephonyManager
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import com.sosauce.cinnamon.core.utils.isShortCode
+import com.sosauce.cinnamon.core.utils.BlockResult
+import com.sosauce.cinnamon.core.utils.blockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.incall.CallLauncher
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
@@ -311,12 +313,17 @@ class ConversationDetailsViewModel(
                     if (participantToBlock.isBlocked) {
                         application.unblock(rawNumber)
                     } else {
-                        val success = cuteTelephonyManager.blockNumbers(
-                            numbers = listOf(rawNumber)
-                        )
+                        val result = application.blockNumbersWithResult(listOf(rawNumber))
                         _events.trySend(
-                            ConversationDetailsEvents.Block(success, listOf(rawNumber))
+                            ConversationDetailsEvents.Block(
+                                result == BlockResult.SUCCESS,
+                                listOf(rawNumber)
+                            )
                         )
+                        // blocking needs a default app role, ask for it instead of failing silently
+                        if (result == BlockResult.NOT_ALLOWED) {
+                            _events.trySend(ConversationDetailsEvents.RequestDefaultSmsApp)
+                        }
                     }
 
                 }

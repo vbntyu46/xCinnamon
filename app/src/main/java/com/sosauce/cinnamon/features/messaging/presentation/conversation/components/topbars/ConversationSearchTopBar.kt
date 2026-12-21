@@ -2,12 +2,14 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars
 
+import com.sosauce.cinnamon.core.ui.miuix.TextField
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,14 +19,13 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ import com.sosauce.cinnamon.core.ui.components.toolbars.ToolbarSkeleton
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationActions
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationSearchState
 import com.sosauce.nekobites.animations.AnimatedCounter
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun ConversationSearchTopBar(
@@ -63,8 +65,8 @@ fun ConversationSearchTopBar(
                 onClick = { onHandleConversationActions(ConversationActions.CloseSearch) },
                 shapes = IconButtonDefaults.shapes(),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = styleColors().surfaceContainerHighest,
+                    contentColor = styleColors().onSurface
                 )
             ) {
                 Icon(
@@ -75,16 +77,20 @@ fun ConversationSearchTopBar(
             Spacer(Modifier.width(6.dp))
             TextField(
                 state = textFieldState,
+                // No animateContentSize here: the field is weighted, its slot is decided by the
+                // row. Animating its size made it lag behind the slot: when the match counter
+                // went away the right edge took a moment to come back and, meanwhile, the field
+                // overlapped the counter / arrows and the whole bar looked broken. The counter
+                // below now expands / shrinks horizontally, so the field follows it frame by frame.
                 modifier = Modifier
                     .weight(1f)
-                    .focusRequester(focusRequester)
-                    .animateContentSize(),
+                    .focusRequester(focusRequester),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 shape = FloatingToolbarDefaults.ContainerShape,
                 textStyle = MaterialTheme.typography.bodyLargeEmphasized,
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    focusedContainerColor = styleColors().surfaceContainerHighest,
+                    unfocusedContainerColor = styleColors().surfaceContainerHighest,
                     focusedIndicatorColor = Color.Transparent,
                     unfocusedIndicatorColor = Color.Transparent
                 ),
@@ -114,12 +120,12 @@ fun ConversationSearchTopBar(
             )
             AnimatedVisibility(
                 visible = search.query.isNotBlank(),
-                enter = scaleIn() + fadeIn(),
-                exit = scaleOut() + fadeOut()
+                enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
             ) {
 
                 val style = MaterialTheme.typography.labelLargeEmphasized.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = styleColors().onSurfaceVariant
                 )
 
                 Row(
@@ -145,7 +151,7 @@ fun ConversationSearchTopBar(
 //                    Text(
 //                        text = stringResource(R.string.search_match_counter, current, total),
 //                        style = MaterialTheme.typography.labelLargeEmphasized,
-//                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+//                        color = styleColors().onSurfaceVariant,
 //                        maxLines = 1,
 //                        modifier = Modifier.padding(horizontal = 8.dp)
 //                    )

@@ -3,8 +3,7 @@ package com.sosauce.cinnamon.core.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.sosauce.cinnamon.R
-import com.sosauce.nekobites.components.NoXFound
-
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
 @Composable
 fun NoResult(
     modifier: Modifier = Modifier

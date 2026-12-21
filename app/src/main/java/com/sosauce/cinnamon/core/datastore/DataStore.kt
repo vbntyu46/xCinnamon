@@ -32,6 +32,9 @@ data object PreferencesKeys {
     val USE_SYSTEM_FONT = booleanPreferencesKey("use_sys_font")
     val PALETTE_STYLE = stringPreferencesKey("PALETTE_STYLE")
 
+    /** Interface style, see core/ui/style/UiStyle.kt ("zeroui" / "material3") */
+    val UI_STYLE = stringPreferencesKey("UI_STYLE")
+
     val PINNED_CONVOS = stringSetPreferencesKey("pinned_convos")
     val ARCHIVED_CONVOS = stringSetPreferencesKey("archived_convos")
     val MMS_MAX_SIZE_LIMIT = longPreferencesKey("MMS_MAX_SIZE_LIMIT")
@@ -48,6 +51,12 @@ data object PreferencesKeys {
     val SORT_CONTACTS_ASCENDING = booleanPreferencesKey("SORT_CONTACTS_ASCENDING")
     val ENABLE_T9_DIALING = booleanPreferencesKey("ENABLE_T9_DIALING")
     val SORT_LOGS_ASCENDING = booleanPreferencesKey("SORT_LOGS_ASCENDING")
+
+    /**
+     * Ask "Cancel / Call" before a call is placed, so a stray tap on the dialpad button or on a
+     * call log / contact row can't dial on its own. On by default.
+     */
+    val CONFIRM_BEFORE_CALL = booleanPreferencesKey("CONFIRM_BEFORE_CALL")
     val INCOMING_CALL_FULLSCREEN = booleanPreferencesKey("INCOMING_CALL_FULLSCREEN")
     val PROXIMITY_SENSOR_IN_CALL = booleanPreferencesKey("PROXIMITY_SENSOR_IN_CALL")
     val ENABLE_PINCH_TO_ZOOM = booleanPreferencesKey("ENABLE_PINCH_TO_ZOOM")
@@ -68,18 +77,27 @@ data object PreferencesKeys {
 
 
 @Composable
-fun rememberAppTheme() =
-    rememberPreference(key = PreferencesKeys.THEME, defaultValue = CuteTheme.SYSTEM)
+fun rememberAppTheme(initialValue: String = CuteTheme.SYSTEM) =
+    rememberPreference(
+        key = PreferencesKeys.THEME,
+        defaultValue = CuteTheme.SYSTEM,
+        initialValue = initialValue
+    )
 
 @Composable
-fun rememberUseSystemFont() =
-    rememberPreference(key = PreferencesKeys.USE_SYSTEM_FONT, defaultValue = false)
+fun rememberUseSystemFont(initialValue: Boolean = false) =
+    rememberPreference(
+        key = PreferencesKeys.USE_SYSTEM_FONT,
+        defaultValue = false,
+        initialValue = initialValue
+    )
 
 @Composable
-fun rememberPaletteStyle() =
+fun rememberPaletteStyle(initialValue: String = CutePaletteStyle.TONAL_SPOT) =
     rememberPreference(
         key = PreferencesKeys.PALETTE_STYLE,
-        defaultValue = CutePaletteStyle.TONAL_SPOT
+        defaultValue = CutePaletteStyle.TONAL_SPOT,
+        initialValue = initialValue
     )
 
 @Composable
@@ -133,6 +151,9 @@ fun rememberEnableT9Dialing() = rememberPreference(PreferencesKeys.ENABLE_T9_DIA
 
 @Composable
 fun rememberSortLogsAscending() = rememberPreference(PreferencesKeys.SORT_LOGS_ASCENDING, true)
+
+@Composable
+fun rememberConfirmBeforeCall() = rememberPreference(PreferencesKeys.CONFIRM_BEFORE_CALL, true)
 
 @Composable
 fun rememberIncomingCallFullscreen() =

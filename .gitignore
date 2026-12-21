@@ -37,3 +37,53 @@ google-services.json
 *.hprof
 .DS_STORE
 app/release/mapping.txt
+
+app/release/
+crash.txt
+errors.txt
+
+# Kotlin build session dir (2.2+)
+.kotlin/
+
+# --- signing material: never commit these ---
+# keystores and certificates in every shape the tooling can produce
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.der
+*.crt
+*.pem
+*.key
+*.p8
+AuthKey_*.p8
+*.mobileprovision
+my-release-key.jks
+
+# local signing property files the Gradle build may read alongside env vars
+keystore.properties
+keystore*.properties
+key.properties
+signing.properties
+signing*.properties
+secrets.properties
+local.properties.bak
+
+# --- other credentials ---
+.env
+.env.*
+!.env.example
+*.credentials
+*credentials*.json
+client_secret*.json
+token.json
+oauth.json
+*.gp12
+secrets/
+.private/
+
+# logs and dumps that can carry tokens or personal data
+*.hprof
+systraces/
+*.trace
+tombstones/

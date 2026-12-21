@@ -2,6 +2,9 @@
 
 package com.sosauce.cinnamon.setup
 
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalButton
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -23,13 +26,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +50,7 @@ fun SetupStep(
     @DrawableRes icon: Int,
     title: String,
     description: String,
-    shape: RoundedPolygon,
+    shape: Shape = RoundedCornerShape(32),
     buttonText: String,
     onClick: () -> Unit,
     onSkip: (() -> Unit)? = null
@@ -126,10 +129,9 @@ private fun SetupButtons(
         Button(
             onClick = onClick,
             shapes = ButtonDefaults.shapes(),
-            contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(ButtonDefaults.MediumContainerHeight)
+                .height(52.dp)
         ) {
             Icon(
                 painter = painterResource(icon),
@@ -143,10 +145,13 @@ private fun SetupButtons(
             )
         }
         if (onSkip != null) {
-            Spacer(Modifier.height(4.dp))
-            TextButton(
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(
                 onClick = onSkip,
-                shapes = ButtonDefaults.shapes()
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
             ) {
                 Text(
                     text = stringResource(R.string.skip_for_now),

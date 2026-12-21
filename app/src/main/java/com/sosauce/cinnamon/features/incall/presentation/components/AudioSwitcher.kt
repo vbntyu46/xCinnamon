@@ -2,6 +2,8 @@
 
 package com.sosauce.cinnamon.features.incall.presentation.components
 
+import com.sosauce.cinnamon.core.ui.miuix.miuixGroupedShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -36,15 +38,14 @@ import androidx.compose.ui.util.fastForEachIndexed
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.features.incall.AudioRoute
 import com.sosauce.cinnamon.features.incall.presentation.CallAction
-import com.sosauce.nekobites.utils.groupedShape
-
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun AudioSwitcher(
     onCallAction: (CallAction) -> Unit,
     routes: List<AudioRoute>,
     currentRoute: AudioRoute
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
 
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -67,7 +68,7 @@ fun AudioSwitcher(
 
             Surface(
                 onClick = { onCallAction(CallAction.SwitchAudioTarget(route)) },
-                shape = groupedShape(isFirst = index == 0, isLast = index == routes.lastIndex),
+                shape = miuixGroupedShape(isFirst = index == 0, isLast = index == routes.lastIndex),
                 color = container,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -79,7 +80,7 @@ fun AudioSwitcher(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(42.dp)
-                            .background(badge, MaterialShapes.Cookie9Sided.toShape())
+                            .background(badge, CircleShape)
                     ) {
                         Icon(
                             painter = painterResource(route.type.routeToIcon()),

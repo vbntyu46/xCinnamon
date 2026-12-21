@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble
 
+import androidx.compose.foundation.shape.CircleShape
 import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,12 +21,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +60,7 @@ import com.sosauce.nekobites.animations.rememberAnimatedShape
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @SuppressLint("UnsafeOptInUsageError")
 @Composable
@@ -136,8 +138,8 @@ fun VideoAttachment(
                     FilledIconButton(
                         onClick = { showFullscreen = false },
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            containerColor = styleColors().surfaceContainer,
+                            contentColor = styleColors().onSurface
                         ),
                         shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier
@@ -161,7 +163,7 @@ fun VideoAttachment(
                             .fillMaxWidth()
                             .widthIn(max = 640.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                color = styleColors().surfaceContainer,
                                 shape = RoundedCornerShape(28.dp)
                             )
                             .navigationBarsPadding()
@@ -213,7 +215,7 @@ fun VideoAttachment(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f))
+                            .background(styleColors().background.copy(alpha = 0.7f))
                     )
 
                     Column(
@@ -239,11 +241,7 @@ fun VideoAttachment(
         targetValue = if (isPressed) 0.95f else 1f,
         animationSpec = bouncySpec()
     )
-    val badgeShape = rememberAnimatedShape(
-        condition = isPressed,
-        shapeA = MaterialShapes.Cookie9Sided,
-        shapeB = MaterialShapes.Circle
-    )
+    val badgeShape = CircleShape
 
     Box(
         modifier = modifier
@@ -266,7 +264,7 @@ fun VideoAttachment(
                 .align(Alignment.Center)
                 .size(IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform))
                 .background(
-                    color = MaterialTheme.colorScheme.primary,
+                    color = styleColors().primary,
                     shape = badgeShape
                 ),
             contentAlignment = Alignment.Center
@@ -274,14 +272,14 @@ fun VideoAttachment(
             Icon(
                 painter = painterResource(R.drawable.play_filled),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary
+                tint = styleColors().onPrimary
             )
         }
 //        Row(
 //            modifier = Modifier
 //                .padding(5.dp)
 //                .background(
-//                    color = MaterialTheme.colorScheme.surface,
+//                    color = styleColors().surface,
 //                    shape = RoundedCornerShape(24.dp)
 //                )
 //                .align(Alignment.BottomStart)
@@ -290,7 +288,7 @@ fun VideoAttachment(
 //            Text(
 //                text = "00:05",
 //                modifier = Modifier.padding(3.dp),
-//                color = MaterialTheme.colorScheme.onSurface
+//                color = styleColors().onSurface
 //            )
 //        }
     }

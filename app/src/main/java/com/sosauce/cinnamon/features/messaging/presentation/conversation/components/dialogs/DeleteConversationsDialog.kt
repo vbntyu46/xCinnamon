@@ -1,20 +1,17 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs
 
-import androidx.annotation.DrawableRes
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.glass.CinnamonGlassDialog
+import com.sosauce.cinnamon.core.ui.style.DialogButtonKind
+import com.sosauce.cinnamon.core.ui.style.StyledDialogButton
 
 /**
  * Confirmation before deleting several conversations at once
@@ -26,16 +23,10 @@ fun DeleteConversationsDialog(
     numberOfConversations: Int
 ) {
     DeleteConfirmationDialog(
-        icon = R.drawable.delete_filled,
-        title = {
-            Text(
-                text = pluralStringResource(
-                    R.plurals.plural_delete_conversations,
-                    numberOfConversations
-                ),
-                textAlign = TextAlign.Center
-            )
-        },
+        title = pluralStringResource(
+            R.plurals.plural_delete_conversations,
+            numberOfConversations
+        ),
         text = "Are you sure you want to delete $numberOfConversations conversations ? This cannot be undone!",
         onDismissRequest = onDismissRequest,
         onDelete = onDelete
@@ -51,8 +42,7 @@ fun DeleteConversationDialog(
     onDelete: () -> Unit
 ) {
     DeleteConfirmationDialog(
-        icon = R.drawable.delete,
-        title = { Text(stringResource(R.string.delete_convo)) },
+        title = stringResource(R.string.delete_convo),
         text = stringResource(R.string.delete_convo_u_sure),
         onDismissRequest = onDismissRequest,
         onDelete = onDelete
@@ -61,37 +51,31 @@ fun DeleteConversationDialog(
 
 @Composable
 private fun DeleteConfirmationDialog(
-    @DrawableRes icon: Int,
-    title: @Composable () -> Unit,
+    title: String,
     text: String,
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit
 ) {
-    AlertDialog(
+    CinnamonGlassDialog(
         onDismissRequest = onDismissRequest,
-        icon = {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null
-            )
-        },
         title = title,
-        confirmButton = {
-            TextButton(
-                onClick = onDelete,
-                shapes = ButtonDefaults.shapes()
-            ) {
-                Text(stringResource(R.string.delete))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                shapes = ButtonDefaults.shapes()
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-        text = { Text(text) }
-    )
+        summary = text
+    ) { dismissThen ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            StyledDialogButton(
+                text = stringResource(R.string.cancel),
+                onClick = { dismissThen(onDismissRequest) },
+                modifier = Modifier.weight(1f)
+            )
+            StyledDialogButton(
+                text = stringResource(R.string.delete),
+                onClick = { dismissThen(onDelete) },
+                modifier = Modifier.weight(1f),
+                kind = DialogButtonKind.Destructive
+            )
+        }
+    }
 }

@@ -18,7 +18,8 @@ import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.utils.SharedTransitionKeys
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
-import com.sosauce.nekobites.components.AnimatedSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun SharedTransitionScope.ContactListItem(
@@ -27,12 +28,18 @@ fun SharedTransitionScope.ContactListItem(
     isSelected: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
-    showNumber: Boolean = false
+    showNumber: Boolean = false,
+    /**
+     * Shared element key of the name. Screens that display the same contact in a different
+     * context (the dialer) pass their own prefix, otherwise the name flies across the screen
+     * when switching tabs.
+     */
+    sharedNameKey: String = SharedTransitionKeys.CONTACT_NAME
 ) {
 
 
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 0.95f else 1f
+        targetValue = 1f
     )
 
     CuteListItem(
@@ -44,12 +51,13 @@ fun SharedTransitionScope.ContactListItem(
         onClick = onClick,
         onLongClick = onLongClick,
         leadingContent = {
-            AnimatedSelectedIcon(
+            StyledSelectedIcon(
                 isSelected = isSelected
             ) {
                 DefaultContactIcon(
                     firstLetter = contact.displayName.firstOrNull(),
-                    contactPfp = contact.thumbnail
+                    contactPfp = contact.thumbnail,
+                    isBlocked = contact.isBlocked
                 )
             }
         }
@@ -60,7 +68,7 @@ fun SharedTransitionScope.ContactListItem(
             maxLines = 1,
             modifier = Modifier
                 .sharedBounds(
-                    sharedContentState = rememberSharedContentState(SharedTransitionKeys.CONTACT_NAME + contact.id),
+                    sharedContentState = rememberSharedContentState(sharedNameKey + contact.id),
                     animatedVisibilityScope = LocalNavAnimatedContentScope.current
                 )
                 .basicMarquee()
@@ -77,7 +85,7 @@ fun SharedTransitionScope.ContactListItem(
                 style = MaterialTheme.typography.bodyMediumEmphasized,
                 modifier = Modifier
                     .basicMarquee(),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = styleColors().onSurfaceVariant
             )
         }
     }

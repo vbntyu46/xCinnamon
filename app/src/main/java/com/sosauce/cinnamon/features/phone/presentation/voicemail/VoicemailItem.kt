@@ -4,7 +4,7 @@ package com.sosauce.cinnamon.features.phone.presentation.voicemail
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleColors
+import com.sosauce.cinnamon.core.ui.style.styleError
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
@@ -26,7 +28,7 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.cinnamon.features.phone.domain.CuteVoicemail
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
-import com.sosauce.nekobites.components.AnimatedSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
 
 @Composable
 fun VoicemailItem(
@@ -57,12 +59,12 @@ fun VoicemailItem(
             onClick = onDelete,
             icon = R.drawable.delete,
             text = R.string.delete,
-            tint = MaterialTheme.colorScheme.error
+            tint = styleError()
         )
     )
 
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 0.95f else 1f
+        targetValue = 1f
     )
 
 
@@ -75,7 +77,7 @@ fun VoicemailItem(
                 scaleY = scale
             },
         leadingContent = {
-            AnimatedSelectedIcon(
+            StyledSelectedIcon(
                 isSelected = isSelected
             ) {
                 DefaultContactIcon(
@@ -115,7 +117,7 @@ fun VoicemailItem(
         )
         Text(
             text = "${voicemail.date} · ${voicemail.duration}",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = styleColors().onSurfaceVariant
         )
     }
 }

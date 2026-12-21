@@ -355,6 +355,7 @@
     </plurals>
     <string name="set">Définir</string>
     <string name="select_time">Sélectionner l\'heure</string>
+    <string name="select_date">Choisir la date</string>
     <string name="device">Appareil</string>
     <string name="no_sim_name">Sans nom</string>
     <string name="no_carrier">Aucun opérateur</string>
@@ -405,4 +406,36 @@
         <item quantity="one">%d message</item>
         <item quantity="other">%d messages</item>
     </plurals>
+
+    <!-- Interface style & blocking -->
+    <string name="ui_style">Style d\'interface</string>
+    <string name="ui_style_desc">Jeu de composants utilisé par toute l\'application</string>
+    <string name="ui_style_zeroui">ZeroUI</string>
+    <string name="ui_style_material3">Material 3</string>
+    <string name="ui_style_switch_title">Changer de style d\'interface ?</string>
+    <string name="ui_style_switch_desc">Cinnamon va passer à %1$s et recharger entièrement son interface. Vos conversations, brouillons et réglages sont conservés.</string>
+    <string name="ui_style_apply">Appliquer et recharger</string>
+    <string name="block_not_allowed">Définissez Cinnamon comme application de téléphone ou de SMS par défaut pour bloquer des numéros</string>
+    <string name="unblocked_one">%1$s débloqué</string>
+    <string name="unblock_one_fail">Impossible de débloquer %1$s</string>
+    <string name="unblock_contact_u_sure">Voulez-vous vraiment débloquer %1$s ? Tous ses numéros et adresses e-mail bloqués seront débloqués.</string>
+
+    <!-- Call confirmation & blocked marker -->
+    <string name="confirm_call_title">Appeler %1$s ?</string>
+    <string name="confirm_before_call">Confirmer avant d\'appeler</string>
+    <string name="confirm_before_call_desc">Demander une confirmation avant de lancer un appel, pour qu\'un appui accidentel ne puisse pas appeler seul</string>
+    <string name="blocked_number">Numéro bloqué</string>
+    <!-- Confirmation de suppression des appels -->
+    <plurals name="delete_call_logs">
+        <item quantity="one">Supprimer %d appel ?</item>
+        <item quantity="many">Supprimer %d appels ?</item>
+        <item quantity="other">Supprimer %d appels ?</item>
+    </plurals>
+    <plurals name="delete_call_logs_u_sure">
+        <item quantity="one">Voulez-vous vraiment supprimer %d appel du journal ? Cette action est irréversible !</item>
+        <item quantity="many">Voulez-vous vraiment supprimer %d appels du journal ? Cette action est irréversible !</item>
+        <item quantity="other">Voulez-vous vraiment supprimer %d appels du journal ? Cette action est irréversible !</item>
+    </plurals>
+
+    <!-- Enregistrement des appels -->
 </resources>

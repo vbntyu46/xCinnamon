@@ -8,7 +8,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.sosauce.cinnamon.core.utils.toMediaTime
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 /**
  * Player that starts playing [video] right away and loops it, the caller has to release it
@@ -54,7 +55,7 @@ fun VideoPlaybackRow(
         Text(
             text = position.toMediaTime(),
             style = MaterialTheme.typography.labelLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = styleColors().onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         FilledIconButton(
@@ -72,7 +73,7 @@ fun VideoPlaybackRow(
         Text(
             text = duration.toMediaTime(),
             style = MaterialTheme.typography.labelLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = styleColors().onSurfaceVariant,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
         )

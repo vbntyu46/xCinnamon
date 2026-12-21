@@ -2,12 +2,19 @@
 
 package com.sosauce.cinnamon.features.contacts.presentation.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
@@ -29,6 +36,7 @@ import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsState
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun ContactActionsRow(
@@ -85,7 +93,7 @@ fun ContactActionsRow(
 //                    onHandleContactDetailsAction(ContactDetailsAction.ToggleFavorite)
 //                    onPlayFavoriteAnimation()
 //                },
-//                tint = if (state.contact.isFavorite) MaterialTheme.colorScheme.error else null
+//                tint = if (state.contact.isFavorite) styleColors().error else null
 //            )
 //        )
 
@@ -114,29 +122,30 @@ fun ContactActionsRow(
     }
 
 
-    ButtonGroup(
-        overflowIndicator = {}
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
     ) {
         actions.forEachIndexed { index, item ->
-            customItem(
-                {
-                    FilledTonalIconButton(
-                        onClick = item.onClick,
-                        interactionSource = interactionSources[index],
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier
-                            .weight(1f)
-                            .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide))
-                            .animateWidth(interactionSources[index])
-                    ) {
-                        Icon(
-                            painter = painterResource(item.icon),
-                            contentDescription = stringResource(item.description)
-                        )
-                    }
-                },
-                {}
-            )
+            FilledTonalIconButton(
+                onClick = item.onClick,
+                interactionSource = interactionSources[index],
+                shape = RoundedCornerShape(16.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = styleColors().surfaceContainer,
+                    contentColor = styleColors().primary
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp)
+            ) {
+                Icon(
+                    painter = painterResource(item.icon),
+                    contentDescription = stringResource(item.description)
+                )
+            }
         }
     }
 }

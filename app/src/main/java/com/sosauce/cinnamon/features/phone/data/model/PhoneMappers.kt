@@ -45,7 +45,8 @@ fun CuteCallLogEntity.toDomain(context: Context): CuteCallLog {
         location = location,
         presentation = presentation,
         photo = photo?.toUri(),
-        sim = sim
+        sim = sim,
+        isBlocked = isBlocked
     )
 }
 

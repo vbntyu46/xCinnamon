@@ -5,6 +5,9 @@
 
 package com.sosauce.cinnamon.features.contacts.presentation.editor
 
+import com.sosauce.cinnamon.core.ui.miuix.MiuixMenuItem
+import com.sosauce.cinnamon.core.ui.miuix.MiuixDropdownPopup
+import com.sosauce.cinnamon.core.ui.miuix.TextField
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.activity.compose.BackHandler
@@ -17,9 +20,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -45,32 +48,30 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.style.StyledCard
+import com.sosauce.cinnamon.core.ui.style.StyledDatePickerDialog
+import com.sosauce.cinnamon.core.ui.style.isMaterial
+import com.sosauce.cinnamon.core.ui.style.styleColors
+import com.sosauce.cinnamon.core.ui.style.styleError
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.font.FontWeight
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
-import androidx.compose.material3.Surface
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,9 +109,9 @@ import com.sosauce.cinnamon.features.contacts.domain.ContactAddress
 import com.sosauce.cinnamon.features.contacts.domain.ContactEmail
 import com.sosauce.cinnamon.features.contacts.domain.ContactEvent
 import com.sosauce.cinnamon.features.contacts.domain.ContactPhone
-import com.sosauce.nekobites.animations.AnimatedFab
+import com.sosauce.cinnamon.core.ui.miuix.AnimatedFab
 import com.sosauce.nekobites.animations.bouncySpec
-import com.sosauce.nekobites.components.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -143,7 +144,7 @@ fun SharedTransitionScope.EditContactScreen(
                 Icon(
                     painter = painterResource(R.drawable.warning),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
+                    tint = styleError()
                 )
             },
             title = { Text(stringResource(R.string.discard_changes)) },
@@ -164,7 +165,7 @@ fun SharedTransitionScope.EditContactScreen(
                 ) {
                     Text(
                         text = stringResource(R.string.discard),
-                        color = MaterialTheme.colorScheme.error
+                        color = styleError()
                     )
                 }
             }
@@ -222,7 +223,8 @@ fun SharedTransitionScope.EditContactScreen(
             initialSelectedDateMillis = initialSelectedDate
         )
 
-        DatePickerDialog(
+        StyledDatePickerDialog(
+            state = datePickerState,
             onDismissRequest = { eventPickerIndex = null },
             dismissButton = {
                 TextButton(
@@ -304,9 +306,9 @@ fun SharedTransitionScope.EditContactScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                Surface(
-                    shape = RoundedCornerShape(32.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                StyledCard(
+                    cornerRadius = 32.dp,
+                    color = styleColors().surfaceContainer,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     BoxWithConstraints(
@@ -836,19 +838,23 @@ private fun ContactEditTextField(
     }
 
 
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
+    val material = isMaterial()
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
+    // Material 3 Expressive morphs a field's corners when it is focused; HyperOS keeps one stable
+    // squircle for the whole group, so the morph and the 2dp rest radius stay in the Material style
     val corner by animateDpAsState(
-        targetValue = if (isFocused) 16.dp else 2.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()
+        targetValue = if (!material || isFocused) 16.dp else 2.dp,
+        animationSpec = if (material) MaterialTheme.motionScheme.fastSpatialSpec() else spring(),
+        label = "fieldCorner"
     )
     val container by animateColorAsState(
         if (isFocused) colors.surfaceContainerHigh else colors.surfaceContainer
     )
 
-    Surface(
-        shape = RoundedCornerShape(corner),
+    StyledCard(
+        cornerRadius = corner,
         color = container,
         modifier = modifier.fillMaxWidth()
     ) {
@@ -909,11 +915,14 @@ private fun FieldGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    // the 24dp rounded-rect clip is what squares a Material group together; under ZeroUI every row
+    // is already a Miuix squircle card, and clipping the column on top of that cut the squircle's
+    // shoulders off and left the group looking Material 3
+    val group = if (isMaterial()) modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                 else modifier.fillMaxWidth()
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp)),
+        modifier = group,
         content = content
     )
 }
@@ -928,8 +937,7 @@ private fun ContactImagePickerTile(
     onClick: () -> Unit,
     onRemoveImage: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = if (isPoster) RoundedCornerShape(28.dp) else MaterialShapes.Cookie9Sided.toShape()
+    val colors = styleColors()
     val tileModifier = Modifier
         .width(tileWidth)
         .height(if (isPoster) tileWidth * 1.46f else tileWidth)
@@ -940,14 +948,20 @@ private fun ContactImagePickerTile(
         modifier = modifier
     ) {
         Box(tileModifier) {
-            Surface(
+            val hasImage = image != null && image != Uri.EMPTY
+            StyledCard(
                 onClick = onClick,
-                shape = shape,
-                color = colors.surfaceContainerHigh,
+                cornerRadius = if (isPoster) 28.dp else 50.dp,
+                color = if (hasImage) colors.surfaceContainerHigh else colors.primaryContainer,
                 modifier = Modifier.fillMaxSize()
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    if (image != null && image != Uri.EMPTY) {
+                // the card's content column only wraps what it is given, so an unpinned Box let the
+                // empty-state circle stick to the top of the tile instead of sitting in its middle
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    if (hasImage) {
                         AsyncImage(
                             model = image,
                             contentDescription = label,
@@ -955,22 +969,14 @@ private fun ContactImagePickerTile(
                             modifier = Modifier.fillMaxSize()
                         )
                     } else {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(if (isPoster) 52.dp else 66.dp)
-                                .background(
-                                    colors.primaryContainer,
-                                    MaterialShapes.Cookie9Sided.toShape()
-                                )
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.add_photo),
-                                contentDescription = null,
-                                tint = colors.onPrimaryContainer,
-                                modifier = Modifier.size(if (isPoster) 26.dp else 32.dp)
-                            )
-                        }
+                        // empty slot: the accent fill of the card already reaches the tile's edges
+                        // (the card clips it to its squircle), the glyph is centred on top of it
+                        Icon(
+                            painter = painterResource(R.drawable.add_photo),
+                            contentDescription = null,
+                            tint = colors.onPrimaryContainer,
+                            modifier = Modifier.size(if (isPoster) 40.dp else 56.dp)
+                        )
                     }
                 }
             }
@@ -988,13 +994,13 @@ private fun ContactImagePickerTile(
                     .size(40.dp)
             ) {
                 Icon(
-                    painter = painterResource(if (image == null || image == Uri.EMPTY) R.drawable.add else R.drawable.edit_filled),
+                    painter = painterResource(if (hasImage) R.drawable.edit_filled else R.drawable.add),
                     contentDescription = stringResource(R.string.choose_image),
                     modifier = Modifier.size(20.dp)
                 )
             }
 
-            if (image != null && image != Uri.EMPTY) {
+            if (hasImage) {
                 FilledIconButton(
                     onClick = onRemoveImage,
                     shapes = IconButtonDefaults.shapes(),
@@ -1002,10 +1008,15 @@ private fun ContactImagePickerTile(
                         containerColor = colors.error,
                         contentColor = colors.onError
                     ),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(40.dp)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.close),
                         contentDescription = stringResource(R.string.remove_image),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -1013,7 +1024,10 @@ private fun ContactImagePickerTile(
 
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLargeEmphasized,
+            // labelLargeEmphasized is a Material 3 Expressive token; HyperOS captions are a medium
+            // footnote, and asking for the expressive one under ZeroUI made the label read M3
+            style = if (isMaterial()) MaterialTheme.typography.labelLargeEmphasized
+                    else MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium),
             color = colors.onSurface
         )
     }
@@ -1109,7 +1123,7 @@ private fun TypeAndDefaultRow(
     onTypeChange: (Int) -> Unit,
     onToggleDefault: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     val corners by animateDpAsState(if (isDefault) 50.dp else 12.dp)
     val defaultColor by animateColorAsState(
         if (isDefault) colors.primary else colors.surfaceContainerHighest
@@ -1157,7 +1171,7 @@ private fun TypeMenuButton(
     typeLabel: (Int) -> String,
     onTypeChange: (Int) -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     var expanded by remember { mutableStateOf(false) }
 
     Box {
@@ -1174,32 +1188,20 @@ private fun TypeMenuButton(
                 maxLines = 1
             )
         }
-        DropdownMenuPopup(
+        MiuixDropdownPopup(
             expanded = expanded,
-            onDismissRequest = { expanded = false }
+            onDismissRequest = { expanded = false },
+            alignEnd = false
         ) {
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShapes()
-            ) {
-                types.fastForEachIndexed { index, option ->
-                    SelectableDropdownMenuItem(
-                        selected = type == option,
-                        onClick = {
-                            onTypeChange(option)
-                            expanded = false
-                        },
-                        shapes = MenuDefaults.itemShape(index, types.count()),
-                        trailingContent = {
-                            if (option == type) {
-                                Icon(
-                                    painter = painterResource(R.drawable.check),
-                                    contentDescription = null
-                                )
-                            }
-                        },
-                        text = { Text(typeLabel(option)) }
-                    )
-                }
+            types.fastForEachIndexed { _, option ->
+                MiuixMenuItem(
+                    text = typeLabel(option),
+                    selected = type == option,
+                    onClick = {
+                        onTypeChange(option)
+                        expanded = false
+                    }
+                )
             }
         }
     }
@@ -1214,11 +1216,11 @@ private fun ContactEventRow(
     onClick: () -> Unit,
     onClickRemove: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
 
-    Surface(
+    StyledCard(
         onClick = onClick,
-        shape = RoundedCornerShape(2.dp),
+        cornerRadius = 2.dp,
         color = colors.surfaceContainer,
         modifier = Modifier.fillMaxWidth()
     ) {

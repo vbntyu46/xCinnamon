@@ -31,8 +31,8 @@ import com.skydoves.cloudy.cloudy
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationActions
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.about.ImagePage
-import com.sosauce.nekobites.animations.AnimatedFab
-
+import com.sosauce.cinnamon.core.ui.miuix.AnimatedFab
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun ImageAttachment(
     modifier: Modifier = Modifier,
@@ -84,7 +84,7 @@ fun ImageAttachment(
                     AnimatedFab(
                         onClick = { showFullscreen = false },
                         icon = R.drawable.keyboard_down,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        containerColor = styleColors().surfaceContainer
                     )
                     AnimatedFab(
                         onClick = {

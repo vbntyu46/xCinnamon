@@ -74,8 +74,8 @@ fun WavySlider(
         colors = colors,
         interactionSource = interactionSource,
         thumb = {
-            val animatedHeight by animateDpAsState(if (it.isDragging) 40.dp else 35.dp)
-            val animatedWidth by animateDpAsState(if (it.isDragging) 10.dp else 6.dp)
+            val animatedHeight by animateDpAsState(if (it.isDragging) 24.dp else 20.dp)
+            val animatedWidth by animateDpAsState(if (it.isDragging) 24.dp else 20.dp)
 
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
@@ -96,20 +96,19 @@ fun WavySlider(
                 cap = StrokeCap.Round,
             )
 
-            LinearWavyProgressIndicator(
+            val rangeLength =
+                sliderState.trackRange.endInclusive - sliderState.trackRange.start
+            // HyperOS slider track (Miuix progress bar)
+            top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
-                progress = {
-                    val rangeLength =
-                        sliderState.trackRange.endInclusive - sliderState.trackRange.start
-                    if (rangeLength > 0f) {
-                        (sliderState.value - sliderState.trackRange.start) / rangeLength
-                    } else 0f
-                },
-                color = indicatorColor,
-                trackColor = trackColor,
-                stopSize = 0.dp,
-                trackStroke = trackStroke,
-                amplitude = { if (isPlaying && !sliderState.isDragging) 1f else 0f }
+                progress = if (rangeLength > 0f) {
+                    (sliderState.value - sliderState.trackRange.start) / rangeLength
+                } else 0f,
+                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
+                    foregroundColor = indicatorColor,
+                    backgroundColor = trackColor
+                ),
+                height = animatedHeight + 2.dp
             )
         }
     )

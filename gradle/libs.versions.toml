@@ -1,4 +1,7 @@
 [versions]
+kyantShapes = "1.2.0"
+kyantBackdrop = "2.0.0"
+miuix = "0.9.5-rc01"
 agp = "9.5.2"
 biometric = "1.4.0-rc01"
 coilGif = "3.6.3"
@@ -46,6 +49,13 @@ zoomable = "2.16.0"
 
 
 [libraries]
+kyant-shapes = { module = "io.github.kyant0:shapes", version.ref = "kyantShapes" }
+kyant-backdrop = { module = "io.github.kyant0:backdrop", version.ref = "kyantBackdrop" }
+miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference-android", version.ref = "miuix" }
+miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui-android", version.ref = "miuix" }
+miuix-material = { module = "top.yukonga.miuix.kmp:miuix-material-android", version.ref = "miuix" }
+miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur-android", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass-android", version.ref = "miuix" }
 androidx-paging-compose = { module = "androidx.paging:paging-compose", version.ref = "pagingCompose" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
@@ -91,7 +101,6 @@ nekobites = { module = "io.github.sosauce:nekobites", version.ref = "nekobites" 
 squircle-shape = { module = "com.stoyanvuchev:squircle-shape", version.ref = "squircleShape" }
 sweetselect-compose = { module = "io.github.sosauce:sweetselect-compose", version.ref = "sweetselectCompose" }
 zoomable = { module = "net.engawapg.lib:zoomable", version.ref = "zoomable" }
-
 
 
 

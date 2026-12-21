@@ -42,20 +42,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,13 +94,14 @@ import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.SandwichPosition
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.TextBubbleContent
 import com.sosauce.nekobites.components.ColorPickerDialog
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsItem
-import com.sosauce.nekobites.components.settings.SettingsRow
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsItem
+import com.sosauce.cinnamon.core.ui.miuix.SettingsRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.roundToInt
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun ConversationTheming(
@@ -226,8 +227,8 @@ fun ConversationTheming(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = styleColors().primaryContainer,
+                            contentColor = styleColors().onPrimaryContainer
                         ) {
                             Text(
                                 text = "${blur.roundToInt()}%",
@@ -334,7 +335,7 @@ private fun ChatPreview(
         else -> false
     }
     val themeState = rememberDynamicMaterialThemeState(
-        seedColor = seedColor ?: MaterialTheme.colorScheme.primary,
+        seedColor = seedColor ?: styleColors().primary,
         isDark = isDark,
         isAmoled = theme == CuteTheme.AMOLED,
         specVersion = ColorSpec.SpecVersion.SPEC_2025,
@@ -348,7 +349,7 @@ private fun ChatPreview(
     )
 
     DynamicMaterialExpressiveTheme(state = themeState, animate = true) {
-        val colors = MaterialTheme.colorScheme
+        val colors = styleColors()
 
         Surface(
             onClick = onClick,
@@ -375,7 +376,7 @@ private fun ChatPreview(
                             .graphicsLayer { rotationZ = spin }
                             .background(
                                 colors.primaryContainer.copy(alpha = 0.5f),
-                                MaterialShapes.Cookie12Sided.toShape()
+                                CircleShape
                             )
                     )
                     Box(
@@ -386,7 +387,7 @@ private fun ChatPreview(
                             .graphicsLayer { rotationZ = -spin }
                             .background(
                                 colors.tertiaryContainer.copy(alpha = 0.5f),
-                                MaterialShapes.Cookie9Sided.toShape()
+                                CircleShape
                             )
                     )
                 }
@@ -521,8 +522,8 @@ private fun WallpaperActions(
                     pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
                 ),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
+                    containerColor = styleColors().error,
+                    contentColor = styleColors().onError
                 ),
                 modifier = Modifier
                     .weight(removeProgress.coerceAtLeast(0.01f))
@@ -544,14 +545,14 @@ private fun WallpaperActions(
 
 @Composable
 private fun ColorSwatch(color: Color?) {
-    val colors = MaterialTheme.colorScheme
+    val colors = styleColors()
     val fill by animateColorAsState(color ?: colors.surfaceContainerHighest)
 
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(44.dp)
-            .background(fill, MaterialShapes.Flower.toShape())
+            .background(fill, CircleShape)
     ) {
         Icon(
             painter = painterResource(if (color != null) R.drawable.edit_filled else R.drawable.colorize),

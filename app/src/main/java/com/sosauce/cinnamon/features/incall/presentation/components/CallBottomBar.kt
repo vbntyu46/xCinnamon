@@ -1,6 +1,10 @@
 package com.sosauce.cinnamon.features.incall.presentation.components
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.IconButtonDefaults
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import android.telecom.CallAudioState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -24,15 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +54,7 @@ import com.sosauce.cinnamon.features.incall.presentation.CallUiState
 import com.sosauce.cinnamon.features.incall.presentation.CallingState
 import com.sosauce.cinnamon.features.incall.presentation.DialerPaneContent
 import com.sosauce.nekobites.animations.bouncySpec
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun CallBottomBar(
@@ -142,8 +145,8 @@ fun CallBottomBar(
                 DialerPaneContent.NOTHING -> Unit
                 DialerPaneContent.DIALPAD, DialerPaneContent.AUDIO_SWITCHER -> {
                     Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(28.dp),
+                        color = styleColors().surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(Modifier.padding(12.dp)) {
@@ -164,95 +167,73 @@ fun CallBottomBar(
             }
         }
         Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(28.dp),
+            color = styleColors().surfaceContainer,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(10.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(vertical = 18.dp, horizontal = 8.dp)
             ) {
-                ButtonGroup(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    overflowIndicator = {}
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     actions.fastForEachIndexed { index, action ->
-                        customItem(
-                            buttonGroupContent = {
-                                ToggleButton(
-                                    checked = action.isActive,
-                                    onCheckedChange = { action.onClick() },
-                                    enabled = !isEnded,
-                                    interactionSource = interactionSources[index],
-                                    shapes = when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        actions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                    colors = ToggleButtonDefaults.colors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        contentColor = MaterialTheme.colorScheme.onSurface,
-                                        checkedContainerColor = MaterialTheme.colorScheme.primary,
-                                        checkedContentColor = MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    contentPadding = PaddingValues(4.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(76.dp)
-                                        .animateWidth(interactionSources[index])
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Icon(
-                                            painter = painterResource(action.icon),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-//                                        Spacer(Modifier.height(4.dp))
-//                                        Text(
-//                                            text = stringResource(action.label),
-//                                            style = MaterialTheme.typography.labelMediumEmphasized,
-//                                            maxLines = 1,
-//                                            modifier = Modifier.basicMarquee()
-//                                        )
-                                    }
-                                }
-                            },
-                            menuContent = {}
-                        )
+                        val miuixColors = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            FilledIconButton(
+                                onClick = { action.onClick() },
+                                enabled = !isEnded && action.enabled,
+                                interactionSource = interactionSources[index],
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = if (action.isActive) miuixColors.primary else miuixColors.secondaryContainer,
+                                    contentColor = if (action.isActive) miuixColors.onPrimary else miuixColors.onSurface,
+                                    disabledContainerColor = miuixColors.disabledSecondary,
+                                    disabledContentColor = miuixColors.disabledOnSecondary
+                                ),
+                                modifier = Modifier.size(60.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(action.icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(action.label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = miuixColors.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
 
-                Button(
+                FilledIconButton(
                     onClick = { onCallAction(CallAction.HangUp) },
                     enabled = !isEnded,
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = styleColors().error,
+                        contentColor = styleColors().onError,
+                        disabledContainerColor = styleColors().surfaceContainerHighest,
+                        disabledContentColor = styleColors().onSurfaceVariant
                     ),
-                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(64.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 6.dp)
+                        .size(72.dp)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.hang_up_filled),
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.MediumIconSize)
+                        contentDescription = stringResource(if (isEnded) R.string.call_ended else R.string.hang_up),
+                        modifier = Modifier.size(32.dp)
                     )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    AnimatedContent(
-                        targetState = isEnded,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() }
-                    ) { ended ->
-                        Text(
-                            text = stringResource(if (ended) R.string.call_ended else R.string.hang_up),
-                            style = MaterialTheme.typography.titleMediumEmphasized
-                        )
-                    }
                 }
             }
         }
@@ -263,5 +244,6 @@ private data class CallAction(
     val onClick: () -> Unit,
     val isActive: Boolean,
     @DrawableRes val icon: Int,
-    @StringRes val label: Int
+    @StringRes val label: Int,
+    val enabled: Boolean = true
 )

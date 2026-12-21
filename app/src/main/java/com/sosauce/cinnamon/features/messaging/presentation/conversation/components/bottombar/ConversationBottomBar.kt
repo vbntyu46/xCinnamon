@@ -2,6 +2,9 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar
 
+import com.sosauce.cinnamon.core.ui.miuix.MiuixMenuItem
+import com.sosauce.cinnamon.core.ui.miuix.MiuixDropdownPopup
+import com.sosauce.cinnamon.core.ui.miuix.TextField
 import android.net.Uri
 import android.telephony.SmsMessage
 import android.widget.Toast
@@ -44,14 +47,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FloatingActionButtonMenu
-import androidx.compose.material3.FloatingActionButtonMenuItem
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
@@ -59,7 +61,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -109,6 +111,7 @@ import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 
 @Composable
@@ -234,7 +237,7 @@ fun ConversationBottomBar(
                 .navigationBarsPadding()
                 .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
                 .background(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = styleColors().surfaceContainer,
                     shape = RoundedCornerShape(cornerRadius),
                 )
                 .padding(6.dp)
@@ -307,7 +310,7 @@ private fun ColumnScope.ScheduledTimeBanner(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.background)
+                .background(styleColors().background)
                 .dashedBorder(CircleShape)
                 .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
         ) {
@@ -352,7 +355,7 @@ private fun ColumnScope.AttachmentsBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .background(styleColors().surfaceContainer)
                 .padding(4.dp)
         ) {
             LazyRow(
@@ -391,38 +394,25 @@ private fun AttachmentPicker(
         targetValue = if (expanded) 45f else 0f
     )
     val attachContainer by animateColorAsState(
-        if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+        if (expanded) styleColors().primary else styleColors().surfaceContainerHighest
     )
-    val attachShape = rememberAnimatedShape(
-        condition = expanded,
-        shapeA = MaterialShapes.Circle,
-        shapeB = MaterialShapes.Cookie9Sided
-    )
+    val attachShape = CircleShape
 
-    Column {
-        Popup(
-            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
-                MenuAnchorPosition.Below
-            )
+    Box {
+        // HyperOS popup list (Miuix WindowListPopup)
+        MiuixDropdownPopup(
+            expanded = expanded,
+            onDismissRequest = { if (expanded) onToggle() },
+            alignEnd = false
         ) {
-            FloatingActionButtonMenu(
-                expanded = expanded,
-                button = {},
-                horizontalAlignment = Alignment.Start
-            ) {
-                options.fastForEach { option ->
-                    FloatingActionButtonMenuItem(
-                        onClick = option.onClick,
-                        text = { Text(stringResource(option.text)) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(option.icon),
-                                contentDescription = null
-                            )
-                        }
-                    )
-                }
-
+            options.fastForEach { option ->
+                MiuixMenuItem(
+                    text = stringResource(option.text),
+                    icon = option.icon,
+                    tint = option.tint,
+                    // every option already closes the picker
+                    onClick = option.onClick
+                )
             }
         }
 
@@ -459,6 +449,7 @@ private fun MessageTextField(
             minHeightInLines = 1,
             maxHeightInLines = 6
         ),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = modifier,
         colors = TextFieldDefaults.colors(
             unfocusedIndicatorColor = Color.Transparent,
@@ -548,7 +539,7 @@ fun Modifier.dashedBorder(
             )
         )
     } else null
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val color = styleColors().onSurfaceVariant
 
     return drawWithContent {
         val outline = shape.createOutline(size, layoutDirection, this)

@@ -19,6 +19,7 @@ import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_PIN_SALT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_TIMEOUT
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.APP_LOCK_USE_BIOMETRICS
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ARCHIVED_CONVOS
+import com.sosauce.cinnamon.core.datastore.PreferencesKeys.CONFIRM_BEFORE_CALL
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.DEFAULT_MESSAGES_SIM
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.DEFAULT_PHONE_HANDLE_ID
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys.ENABLE_DELIVERY_REPORTS
@@ -84,6 +85,10 @@ class UserPreferences(
 
     val enableT9Dialing = context.dataStore.data.map {
         it[ENABLE_T9_DIALING] ?: true
+    }
+
+    val confirmBeforeCall = context.dataStore.data.map {
+        it[CONFIRM_BEFORE_CALL] ?: true
     }
 
 

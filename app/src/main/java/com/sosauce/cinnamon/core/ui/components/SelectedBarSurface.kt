@@ -1,27 +1,19 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.sosauce.cinnamon.core.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,17 +22,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.ui.glass.GlassIcon
+import com.sosauce.cinnamon.core.ui.glass.GlassToolbarAction
+import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidCapsule
 import com.sosauce.cinnamon.core.utils.LocalScreen
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationsDialog
-import com.sosauce.nekobites.helpers.rememberInteractionSource
 import com.sosauce.sweetselect.SweetSelectState
+import com.sosauce.cinnamon.core.ui.style.isMaterial
+import com.sosauce.cinnamon.core.ui.style.stylePress
+import com.sosauce.cinnamon.core.ui.style.styleError
+import androidx.compose.foundation.LocalIndication
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * Liquid Glass selection bar:  ( ✕ 3 )  ( 📌   🗄   🗑 )
+ */
 @Composable
 fun <T> SelectedBarSurface(
     modifier: Modifier = Modifier,
@@ -48,72 +49,55 @@ fun <T> SelectedBarSurface(
     multiSelectState: SweetSelectState<T>,
     actions: @Composable (RowScope.() -> Unit)
 ) {
-    Column(
+    val clearInteraction = remember { MutableInteractionSource() }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier
             .navigationBarsPadding()
-            .fillMaxWidth(0.85f)
+            .padding(bottom = 8.dp)
+            .fillMaxWidth(0.92f)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = Modifier.fillMaxWidth()
+        LiquidCapsule(
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.stylePress(clearInteraction)
         ) {
-            Button(
-                onClick = multiSelectState::clearSelected,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-                )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clickable(
+                        interactionSource = clearInteraction,
+                        indication = if (isMaterial()) LocalIndication.current else null,
+                        onClick = { multiSelectState.clearSelected() }
+                    )
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.close),
-                    contentDescription = null
+                GlassIcon(icon = R.drawable.close, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "${multiSelectState.selectedItems.size}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MiuixTheme.colorScheme.onBackground
                 )
-                Spacer(Modifier.width(5.dp))
-                Text("${multiSelectState.selectedItems.size}")
             }
-//            Button(
-//                onClick = {
-//                    if (multiSelectState.selectedItems.size == items.size) {
-//                        multiSelectState.clearSelected()
-//                    } else {
-//                        multiSelectState.toggleAll(items)
-//                    }
-//                },
-//                shapes = ButtonDefaults.shapes(),
-//                colors = ButtonDefaults.buttonColors(
-//                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-//                    contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-//                )
-//
-//            ) {
-//
-//                val icon =
-//                    if (items.size == multiSelectState.selectedItems.size) R.drawable.unselect_all else R.drawable.select_all
-//
-//                Icon(
-//                    painter = painterResource(icon),
-//                    contentDescription = null
-//                )
-//                Spacer(Modifier.width(5.dp))
-//
-//                val text =
-//                    if (items.size == multiSelectState.selectedItems.size) R.string.unselect_all else R.string.select_all
-//
-//                Text(stringResource(text))
-//            }
         }
-        Spacer(Modifier.height(5.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) { actions() }
+        LiquidCapsule(
+            contentPadding = PaddingValues(0.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                content = actions
+            )
+        }
     }
 }
-
 
 /**
  * Action shown as a button in a selected bar
@@ -127,48 +111,20 @@ data class SelectedBarAction(
 )
 
 /**
- * Connected buttons of a selected bar, one per action
+ * Actions of a selected bar, spread inside the glass toolbar.
  */
 @Composable
-fun SelectedBarActions(
+fun RowScope.SelectedBarActions(
     actions: List<SelectedBarAction>
 ) {
-    val interactionSources = List(actions.size) { rememberInteractionSource() }
-
-    ButtonGroup(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        overflowIndicator = {}
-    ) {
-        actions.forEachIndexed { index, action ->
-            customItem(
-                buttonGroupContent = {
-                    Button(
-                        onClick = action.onClick,
-                        interactionSource = interactionSources[index],
-                        shape = RoundedCornerShape(
-                            topStart = if (index == 0) 50.dp else 4.dp,
-                            bottomStart = if (index == 0) 50.dp else 4.dp,
-                            topEnd = if (index == actions.lastIndex) 50.dp else 4.dp,
-                            bottomEnd = if (index == actions.lastIndex) 50.dp else 4.dp
-                        ),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainer)
-                        ),
-                        modifier = Modifier
-                            .animateWidth(interactionSources[index])
-                            .weight(1f)
-                    ) {
-                        Icon(
-                            painter = painterResource(action.icon),
-                            contentDescription = null,
-                            tint = action.tint ?: LocalContentColor.current
-                        )
-                    }
-                },
-                menuContent = {}
-            )
-        }
+    actions.forEach { action ->
+        GlassToolbarAction(
+            icon = action.icon,
+            contentDescription = null,
+            tint = action.tint ?: MiuixTheme.colorScheme.onBackground,
+            onClick = action.onClick,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -181,7 +137,6 @@ fun ConversationsSelectedBar(
     onPinThreads: () -> Unit,
     onArchiveThreads: () -> Unit
 ) {
-
     var showDeleteConversationsDialog by remember { mutableStateOf(false) }
     val screen = LocalScreen.current
 
@@ -213,7 +168,7 @@ fun ConversationsSelectedBar(
                 ),
                 SelectedBarAction(
                     icon = R.drawable.delete_filled,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = styleError(),
                     onClick = { showDeleteConversationsDialog = true }
                 )
             )
@@ -242,7 +197,7 @@ fun ContactsSelectedBar(
                 ),
                 SelectedBarAction(
                     icon = R.drawable.delete_filled,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = styleError(),
                     onClick = onDeleteContacts
                 )
             )

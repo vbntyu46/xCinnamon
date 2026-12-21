@@ -9,7 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sosauce.cinnamon.features.incall.CallLauncher
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
-import com.sosauce.cinnamon.core.utils.unblock
+import com.sosauce.cinnamon.core.utils.BlockResult
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsDao
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsEntity
 import com.sosauce.cinnamon.features.contacts.data.repository.ContactsRepository
@@ -156,16 +156,28 @@ class ContactDetailsViewModel(
                     val contact = state.value.contact
                     val emails =
                         if (action.emailsToo) state.value.details.emails.fastMap { it.email } else emptyList()
-                    contactsRepository.blockContact(
+                    val result = contactsRepository.blockContactWithResult(
                         phones = contact.phoneNumbers.fastMap { it.number },
                         emails = emails
                     )
+                    sendBlockResult(result, contact.displayName, blocked = true)
+                }
+            }
+
+            is ContactDetailsAction.UnblockContact -> {
+                viewModelScope.launch(Dispatchers.IO) {
+                    val current = state.value
+                    val values = current.contact.phoneNumbers.fastMap { it.number } +
+                            current.details.emails.filter { it.isBlocked }.fastMap { it.email }
+                    val result = contactsRepository.unblockNumbers(values)
+                    sendBlockResult(result, current.contact.displayName, blocked = false)
                 }
             }
 
             is ContactDetailsAction.Unblock -> {
                 viewModelScope.launch(Dispatchers.IO) {
-                    application.unblock(action.value)
+                    val result = contactsRepository.unblockNumbers(listOf(action.value))
+                    sendBlockResult(result, action.value, blocked = false)
                 }
             }
 
@@ -208,6 +220,11 @@ class ContactDetailsViewModel(
         }
     }
 
+    private suspend fun sendBlockResult(result: BlockResult, name: String, blocked: Boolean) {
+        _events.send(ContactDetailsEvent.BlockFinished(result, name, blocked))
+        if (result == BlockResult.NOT_ALLOWED) _events.send(ContactDetailsEvent.RequestDefaultDialer)
+    }
+
 }
 
 @Stable
@@ -232,6 +249,17 @@ sealed interface ContactDetailsEvent {
      * The contact's ringtone couldn't be saved
      */
     data object RingtoneError : ContactDetailsEvent
+
+    /**
+     * A block ([blocked] = true) or unblock request finished
+     *
+     * @param name what was (un)blocked, shown in the toast
+     */
+    data class BlockFinished(
+        val result: BlockResult,
+        val name: String,
+        val blocked: Boolean
+    ) : ContactDetailsEvent
 }
 
 sealed interface ContactDetailsAction {
@@ -240,6 +268,11 @@ sealed interface ContactDetailsAction {
     data object DeleteContact : ContactDetailsAction
     data class BlockContact(val emailsToo: Boolean) : ContactDetailsAction
     data class Unblock(val value: String) : ContactDetailsAction
+
+    /**
+     * Unblocks every phone number and blocked email of the contact
+     */
+    data object UnblockContact : ContactDetailsAction
     data class CallNumber(val number: String) : ContactDetailsAction
     data class PickSim(val sim: SimChoice) : ContactDetailsAction
     data object DismissSimPicker : ContactDetailsAction

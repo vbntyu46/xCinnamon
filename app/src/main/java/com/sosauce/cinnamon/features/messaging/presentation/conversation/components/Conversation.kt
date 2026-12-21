@@ -8,10 +8,10 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
+import com.sosauce.cinnamon.core.ui.style.StyledUnreadBadge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +40,8 @@ import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
-import com.sosauce.nekobites.components.AnimatedSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun Conversation(
@@ -53,7 +54,7 @@ fun Conversation(
     val context = LocalContext.current
     var showUnblockDialog by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 0.95f else 1f
+        targetValue = 1f
     )
 
 
@@ -83,7 +84,7 @@ fun Conversation(
                 scaleY = scale
             },
         leadingContent = {
-            AnimatedSelectedIcon(
+            StyledSelectedIcon(
                 isSelected = isSelected
             ) {
                 if (conversation.isGroupChat) {
@@ -113,22 +114,17 @@ fun Conversation(
                     Text(
                         text = conversation.date,
                         style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                            color = if (conversation.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground
+                            color = if (conversation.read) styleColors().onSurfaceVariant else styleColors().onBackground
                         )
                     )
                     if (!conversation.read) {
-                        Badge(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.defaultMinSize(25.dp, 25.dp)
-                        ) {
-                            Text(
-                                text = if (conversation.unreadCount > 99) {
-                                    stringResource(R.string.unread_count_overflow)
-                                } else {
-                                    conversation.unreadCount.toString()
-                                }
-                            )
-                        }
+                        StyledUnreadBadge(
+                            text = if (conversation.unreadCount > 99) {
+                                stringResource(R.string.unread_count_overflow)
+                            } else {
+                                conversation.unreadCount.toString()
+                            }
+                        )
                     }
                 }
 
@@ -171,7 +167,7 @@ fun Conversation(
                 buildAnnotatedString {
                     withStyle(
                         SpanStyle(
-                            color = MaterialTheme.colorScheme.primary,
+                            color = styleColors().primary,
                             fontStyle = FontStyle.Italic
                         )
                     ) { append("Draft:") }
@@ -190,7 +186,7 @@ fun Conversation(
                 maxLines = if (conversation.read) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                    color = if (conversation.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
+                    color = if (conversation.read) styleColors().onSurfaceVariant else styleColors().onBackground,
                 )
             )
         }

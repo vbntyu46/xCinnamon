@@ -33,13 +33,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.rememberZoomState
 import net.engawapg.lib.zoomable.zoomable
 import kotlin.time.Duration.Companion.milliseconds
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun MediaViewerDialog(
@@ -131,7 +132,7 @@ fun MediaViewerDialog(
                     Row(
                         modifier = Modifier
                             .background(
-                                color = MaterialTheme.colorScheme.primary,
+                                color = styleColors().primary,
                                 shape = CircleShape
                             )
                             .padding(
@@ -142,7 +143,7 @@ fun MediaViewerDialog(
 
                         val style = MaterialTheme.typography.titleMediumEmphasized.copy(
                             textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onPrimary
+                            color = styleColors().onPrimary
                         )
 
                         CompositionLocalProvider(LocalTextStyle provides style) {
@@ -229,7 +230,7 @@ fun MediaViewerDialog(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f))
+                    .background(styleColors().background.copy(alpha = 0.7f))
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -377,7 +378,7 @@ private fun VideoPage(
         }
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = styleColors().surfaceContainer,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .widthIn(max = 640.dp)
@@ -429,7 +430,7 @@ fun MediaThumbnail(
             .clip(shape)
             .border(
                 width = 2.dp,
-                color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                color = if (isSelected) styleColors().primary else Color.Transparent,
                 shape = shape
             )
             .clickable(onClickLabel = description, onClick = onClick)
@@ -461,14 +462,14 @@ private fun PlayBadge(small: Boolean = false) {
                 else IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Uniform).width
             )
             .background(
-                color = MaterialTheme.colorScheme.primary,
-                shape = MaterialShapes.Cookie9Sided.toShape()
+                color = styleColors().primary,
+                shape = CircleShape
             )
     ) {
         Icon(
             painter = painterResource(R.drawable.play_filled),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onPrimary,
+            tint = styleColors().onPrimary,
             modifier = if (small) Modifier.size(14.dp) else Modifier
         )
     }
@@ -483,8 +484,8 @@ private fun ViewerButton(
     FilledIconButton(
         onClick = onClick,
         colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            containerColor = styleColors().surfaceContainer,
+            contentColor = styleColors().onSurface
         ),
         shapes = IconButtonDefaults.shapes(),
         modifier = Modifier.size(

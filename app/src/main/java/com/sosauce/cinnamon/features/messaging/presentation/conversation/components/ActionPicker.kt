@@ -2,13 +2,13 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components
 
+import com.sosauce.cinnamon.core.ui.miuix.MiuixMenuItem
+import com.sosauce.cinnamon.core.ui.miuix.MiuixDropdownPopup
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuDefaults
@@ -67,28 +67,18 @@ fun ActionPicker(
         )
     )
 
-    DropdownMenu(
+    MiuixDropdownPopup(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(24.dp)
+        alignEnd = false
     ) {
-        actionPickerItems.forEachIndexed { index, item ->
-            DropdownMenuItem(
+        actionPickerItems.forEach { item ->
+            MiuixMenuItem(
+                text = stringResource(item.text),
+                icon = item.icon,
                 onClick = {
                     item.onClick()
                     onDismissRequest()
-                },
-                shape = when (index) {
-                    0 -> MenuDefaults.leadingItemShape
-                    actionPickerItems.lastIndex -> MenuDefaults.trailingItemShape
-                    else -> MenuDefaults.middleItemShape
-                },
-                text = { Text(stringResource(item.text)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(item.icon),
-                        contentDescription = null
-                    )
                 }
             )
         }

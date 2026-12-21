@@ -2,6 +2,8 @@
 
 package com.sosauce.cinnamon.core.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun CuteHero(
@@ -38,16 +41,11 @@ fun CuteHero(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
-    shape: RoundedPolygon = MaterialShapes.Cookie12Sided,
+    shape: Shape = RoundedCornerShape(32),
     size: Dp = 200.dp
 ) {
-    val colors = MaterialTheme.colorScheme
-    val transition = rememberInfiniteTransition()
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(40_000, easing = LinearEasing))
-    )
+    val colors = styleColors()
+    val heroSize = size * 0.6f
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -55,25 +53,24 @@ fun CuteHero(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(size)
+            modifier = Modifier.size(heroSize)
         ) {
             Box(
                 Modifier
-                    .size(size)
-                    .graphicsLayer { rotationZ = spin }
-                    .background(colors.primaryContainer, shape.toShape())
+                    .size(heroSize)
+                    .background(colors.primary, shape)
             )
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = colors.onPrimaryContainer,
-                modifier = Modifier.size(size * 0.4f)
+                tint = colors.onPrimary,
+                modifier = Modifier.size(heroSize * 0.45f)
             )
         }
         Spacer(Modifier.height(28.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
+            style = MaterialTheme.typography.headlineSmall,
             color = colors.onSurface,
             textAlign = TextAlign.Center
         )

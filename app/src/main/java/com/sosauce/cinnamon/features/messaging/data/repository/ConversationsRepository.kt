@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.features.messaging.data.repository
 
+import com.sosauce.cinnamon.core.utils.isNumberBlocked
 import android.content.ContentUris
 import android.content.Context
 import android.database.Cursor
@@ -364,11 +365,8 @@ class ConversationsRepository(private val context: Context) {
             PhoneLookup.CONTACT_ID
         )
 
-        val isBlocked =
-            BlockedNumberContract.canCurrentUserBlockNumbers(context) && BlockedNumberContract.isBlocked(
-                context,
-                number
-            )
+        // safe: false (instead of a SecurityException) when Cinnamon isn't a default app
+        val isBlocked = context.isNumberBlocked(number)
 
         context.contentResolver.query(
             uri,

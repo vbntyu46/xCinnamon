@@ -1,11 +1,12 @@
 package com.sosauce.cinnamon.features.contacts.presentation
 
+import com.sosauce.cinnamon.core.ui.glass.CinnamonGlassApp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -16,8 +17,8 @@ import com.sosauce.cinnamon.core.applock.AppLockManager
 import com.sosauce.cinnamon.core.applock.bindAppLockSecureFlag
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteContact
-import com.sosauce.nekobites.components.LoadingBox
-import com.sosauce.nekobites.components.NoXFound
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
 import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
 
@@ -31,7 +32,7 @@ class ContactPickerActivity : ComponentActivity() {
 
 
         setContent {
-            CinnamonTheme {
+            CinnamonGlassApp {
                 AppLockGate(onExit = ::finish) {
 
                     val contactsViewModel = koinViewModel<ContactsViewModel>()

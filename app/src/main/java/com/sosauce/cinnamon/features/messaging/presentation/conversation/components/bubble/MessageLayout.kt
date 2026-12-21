@@ -44,6 +44,7 @@ import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.domain.Participant
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.helpers.rememberInteractionSource
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
@@ -76,7 +77,7 @@ fun MessageLayout(
         animationSpec = bouncySpec()
     )
     val selectionColor by animateColorAsState(
-        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent
+        if (isSelected) styleColors().primary.copy(alpha = 0.12f) else Color.Transparent
     )
     val showSender = isGroupChat && message.type == MessageType.RECEIVED
     val isFirstOfRun =
@@ -104,7 +105,7 @@ fun MessageLayout(
             Text(
                 text = sender.displayName,
                 style = MaterialTheme.typography.labelMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = styleColors().onSurfaceVariant,
                 maxLines = 1,
                 modifier = Modifier.padding(start = senderPadding + 12.dp, bottom = 2.dp)
             )
@@ -158,7 +159,7 @@ fun MessageLayout(
                 modifier = Modifier
                     .padding(5.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = styleColors().surfaceContainerHigh,
                         shape = RoundedCornerShape(50)
                     )
                     .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -168,7 +169,7 @@ fun MessageLayout(
                         Icon(
                             painter = painterResource(R.drawable.delivered),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = styleColors().primary,
                             modifier = Modifier
                                 .padding(end = 4.dp)
                                 .size(18.dp)
@@ -179,7 +180,7 @@ fun MessageLayout(
                         Icon(
                             painter = painterResource(R.drawable.timer),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
+                            tint = styleColors().tertiary,
                             modifier = Modifier
                                 .padding(end = 4.dp)
                                 .size(18.dp)

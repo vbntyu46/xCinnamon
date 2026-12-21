@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -52,11 +52,12 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.createDefaultDialerIntent
 import com.sosauce.cinnamon.core.utils.createDefaultSmsIntent
 import com.sosauce.cinnamon.core.utils.safeStartActivity
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsIconBadge
-import com.sosauce.nekobites.components.settings.SettingsItem
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsIconBadge
+import com.sosauce.cinnamon.core.ui.miuix.SettingsItem
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun SettingsPermissions() {
@@ -117,11 +118,11 @@ fun SettingsPermissions() {
                 isDefault = isDefaultDialer,
                 defaultLabel = stringResource(R.string.is_default_dialer),
                 actionLabel = stringResource(R.string.set_as_default_dialer),
-                container = MaterialTheme.colorScheme.primaryContainer,
-                onContainer = MaterialTheme.colorScheme.onPrimaryContainer,
-                action = MaterialTheme.colorScheme.primary,
-                onAction = MaterialTheme.colorScheme.onPrimary,
-                badgeShape = MaterialShapes.Cookie9Sided.toShape(),
+                container = styleColors().primaryContainer,
+                onContainer = styleColors().onPrimaryContainer,
+                action = styleColors().primary,
+                onAction = styleColors().onPrimary,
+                badgeShape = CircleShape,
                 onClick = {
                     val roleIntent = context.createDefaultDialerIntent()
                     if (roleIntent.action != null && roleIntent.action!!.isNotEmpty()) {
@@ -152,11 +153,11 @@ fun SettingsPermissions() {
                 isDefault = isDefaultSms,
                 defaultLabel = stringResource(R.string.is_default_sms),
                 actionLabel = stringResource(R.string.set_as_sms_app),
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                onContainer = MaterialTheme.colorScheme.onTertiaryContainer,
-                action = MaterialTheme.colorScheme.tertiary,
-                onAction = MaterialTheme.colorScheme.onTertiary,
-                badgeShape = MaterialShapes.Clover4Leaf.toShape(),
+                container = styleColors().tertiaryContainer,
+                onContainer = styleColors().onTertiaryContainer,
+                action = styleColors().tertiary,
+                onAction = styleColors().onTertiary,
+                badgeShape = CircleShape,
                 onClick = {
                     val intent = context.createDefaultSmsIntent()
                     if (intent.action?.isNotEmpty() == true) {
@@ -168,7 +169,7 @@ fun SettingsPermissions() {
         Text(
             text = stringResource(R.string.full_screen_calls_tip),
             style = MaterialTheme.typography.bodySmallEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = styleColors().onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
@@ -193,10 +194,10 @@ private fun DefaultAppItem(
     onClick: () -> Unit
 ) {
     val badgeContainer by animateColorAsState(
-        if (isDefault) container else MaterialTheme.colorScheme.surfaceContainerHighest
+        if (isDefault) container else styleColors().surfaceContainerHighest
     )
     val badgeContent by animateColorAsState(
-        if (isDefault) onContainer else MaterialTheme.colorScheme.onSurfaceVariant
+        if (isDefault) onContainer else styleColors().onSurfaceVariant
     )
 
     SettingsItem {
@@ -214,12 +215,13 @@ private fun DefaultAppItem(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMediumEmphasized
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = styleColors().onSurface
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = styleColors().onSurfaceVariant
                 )
             }
         }

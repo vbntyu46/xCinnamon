@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.about
 
+import com.sosauce.cinnamon.core.ui.style.StyledCard
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -22,16 +23,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
@@ -68,8 +67,8 @@ import com.sosauce.cinnamon.features.messaging.domain.name
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationActions
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsState
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationDialog
-import com.sosauce.nekobites.components.LoadingBox
-
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun AboutConversationScreen(
     state: ConversationDetailsState,
@@ -146,7 +145,7 @@ fun AboutConversationScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .background(styleColors().surfaceContainer)
                         )
                         AsyncImage(
                             model = state.settings.wallpaper,
@@ -159,7 +158,7 @@ fun AboutConversationScreen(
                     }
                     Surface(
                         shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.surface,
+                        color = styleColors().surface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
@@ -186,10 +185,10 @@ fun AboutConversationScreen(
                                         state.participants.size
                                     ),
                                     style = MaterialTheme.typography.bodyMediumEmphasized,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    color = styleColors().onSecondaryContainer,
                                     modifier = Modifier
                                         .background(
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                            color = styleColors().secondaryContainer,
                                             shape = CircleShape
                                         )
                                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -211,9 +210,8 @@ fun AboutConversationScreen(
                                         pluralStringResource(R.plurals.medias_plural, medias.size)
                                     }: ${medias.size}"
                                 )
-                                Card(
-                                    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
-                                    shape = RoundedCornerShape(24.dp),
+                                StyledCard(
+                                    cornerRadius = 16.dp,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     HorizontalMultiBrowseCarousel(
@@ -244,7 +242,7 @@ fun AboutConversationScreen(
                                             index,
                                             state.participants.size
                                         ),
-                                        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        backgroundColor = styleColors().surfaceContainer,
                                         leadingContent = {
                                             DefaultContactIcon(
                                                 firstLetter = participant.displayName.firstOrNull(),
@@ -266,7 +264,7 @@ fun AboutConversationScreen(
                                             Text(
                                                 text = beautifiedNumber,
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = styleColors().onSurfaceVariant,
                                                 maxLines = 1
                                             )
                                         }
@@ -299,12 +297,12 @@ fun AboutConversationScreen(
                                         index,
                                         dangerActions.size
                                     ),
-                                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    backgroundColor = styleColors().surfaceContainer,
                                     leadingContent = {
                                         Icon(
                                             painter = painterResource(action.icon),
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error,
+                                            tint = styleColors().error,
                                             modifier = Modifier.padding(start = 10.dp)
                                         )
                                     }
@@ -312,7 +310,7 @@ fun AboutConversationScreen(
                                     Text(
                                         text = stringResource(action.text),
                                         style = MaterialTheme.typography.bodyLargeEmphasized,
-                                        color = MaterialTheme.colorScheme.error
+                                        color = styleColors().error
                                     )
                                 }
                             }
@@ -327,14 +325,14 @@ fun AboutConversationScreen(
                         if (state.participants.isGroupChat()) {
                             DefaultGroupChatIcon(
                                 size = iconSize,
-                                shape = MaterialShapes.Cookie9Sided.toShape()
+                                shape = CircleShape
                             )
                         } else {
                             DefaultContactIcon(
                                 firstLetter = name.firstOrNull(),
                                 contactPfp = state.participants.firstOrNull()?.hqPhotoUri,
                                 size = iconSize,
-                                shape = MaterialShapes.Cookie9Sided.toShape()
+                                shape = CircleShape
                             )
                         }
                     }
@@ -370,29 +368,30 @@ private fun AboutConversationActionsRow(
     )
     val interactionSources = List(actions.size) { remember { MutableInteractionSource() } }
 
-    ButtonGroup(
-        overflowIndicator = {}
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
     ) {
         actions.fastForEachIndexed { index, action ->
-            customItem(
-                {
-                    FilledTonalIconButton(
-                        onClick = action.onClick,
-                        interactionSource = interactionSources[index],
-                        shapes = IconButtonDefaults.shapes(),
-                        modifier = Modifier
-                            .weight(1f)
-                            .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide))
-                            .animateWidth(interactionSources[index])
-                    ) {
-                        Icon(
-                            painter = painterResource(action.icon),
-                            contentDescription = stringResource(action.description)
-                        )
-                    }
-                },
-                {}
-            )
+            FilledTonalIconButton(
+                onClick = action.onClick,
+                interactionSource = interactionSources[index],
+                shape = RoundedCornerShape(16.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = styleColors().surfaceContainer,
+                    contentColor = styleColors().primary
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp)
+            ) {
+                Icon(
+                    painter = painterResource(action.icon),
+                    contentDescription = stringResource(action.description)
+                )
+            }
         }
     }
 }
@@ -408,7 +407,7 @@ private fun SectionTitle(text: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmallEmphasized,
-            color = MaterialTheme.colorScheme.primary
+            color = styleColors().primary
         )
     }
 }

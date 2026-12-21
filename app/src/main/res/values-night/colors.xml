@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HyperOS / Miuix page background (dark) -->
+    <color name="backgroundDark">#FF000000</color>
+    <color name="iconDark">#FF277AF7</color>
+</resources>

@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -38,6 +38,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.features.incall.presentation.CallAction
 import com.sosauce.nekobites.animations.bouncySpec
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun IncomingBottomBar(
@@ -71,8 +72,8 @@ fun IncomingBottomBar(
                     pressedShape = RoundedCornerShape(20.dp)
                 ),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
+                    containerColor = styleColors().error,
+                    contentColor = styleColors().onError
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -100,8 +101,8 @@ fun IncomingBottomBar(
                     pressedShape = RoundedCornerShape(20.dp)
                 ),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = styleColors().primary,
+                    contentColor = styleColors().onPrimary
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -140,8 +141,8 @@ fun IncomingBottomBar(
                     pressedShape = RoundedCornerShape(20.dp)
                 ),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = styleColors().surfaceContainerHigh,
+                    contentColor = styleColors().onSurface
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -151,7 +152,7 @@ fun IncomingBottomBar(
                 Icon(
                     painter = painterResource(R.drawable.hang_up_filled),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = styleColors().error,
                     modifier = Modifier.size(ButtonDefaults.MediumIconSize)
                 )
                 Text(
@@ -174,7 +175,7 @@ fun IncomingBottomBar(
 @Composable
 private fun IncomingBottomBarPreview() {
     CinnamonTheme {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = styleColors().surface) {
             IncomingBottomBar(onCallAction = {})
         }
     }
@@ -184,7 +185,7 @@ private fun IncomingBottomBarPreview() {
 @Composable
 private fun IncomingBottomBarPreviewCallWaiting() {
     CinnamonTheme {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = styleColors().surface) {
             IncomingBottomBar(onCallAction = {}, hasOtherCall = true)
         }
     }
@@ -194,7 +195,7 @@ private fun IncomingBottomBarPreviewCallWaiting() {
 @Composable
 private fun IncomingBottomBarPreviewLight() {
     CinnamonTheme {
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = styleColors().surface) {
             IncomingBottomBar(onCallAction = {})
         }
     }

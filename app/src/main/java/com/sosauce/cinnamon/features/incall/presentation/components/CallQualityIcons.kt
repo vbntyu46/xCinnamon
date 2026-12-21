@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.nekobites.animations.bouncySpec
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 /**
  * HD audio / Wi-Fi calling indicators, each one pops in and out on its own.
@@ -39,7 +40,7 @@ fun CallQualityIcons(
     isWifiCall: Boolean,
     modifier: Modifier = Modifier,
     iconSize: Dp = 18.dp,
-    containerColor: Color? = MaterialTheme.colorScheme.secondaryContainer,
+    containerColor: Color? = styleColors().secondaryContainer,
     spacing: Dp = 8.dp
 ) {
     Row(

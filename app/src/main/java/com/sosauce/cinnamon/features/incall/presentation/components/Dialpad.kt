@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun Dialpad(
@@ -52,7 +53,7 @@ fun Dialpad(
     ) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = styleColors().surfaceContainerHigh,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp)
@@ -67,7 +68,7 @@ fun Dialpad(
                     Text(
                         text = stringResource(R.string.enter_number),
                         style = MaterialTheme.typography.titleMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = styleColors().onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 } else {
@@ -76,7 +77,7 @@ fun Dialpad(
                         maxLines = 1,
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = styleColors().onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(scrollState)
@@ -119,8 +120,8 @@ fun DialpadKeys(
                         },
                         shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
+                            containerColor = styleColors().surfaceContainerHighest,
+                            contentColor = contentColorFor(styleColors().surfaceContainerHighest)
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -150,7 +151,7 @@ fun DialpadKeys(
                                 Text(
                                     text = sub,
                                     style = MaterialTheme.typography.labelSmallEmphasized,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = styleColors().onSurfaceVariant
                                 )
                             }
                         }

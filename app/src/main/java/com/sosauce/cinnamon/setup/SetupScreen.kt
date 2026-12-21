@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.setup
 
+import com.sosauce.cinnamon.core.ui.style.StyledLinearProgressIndicator as LinearProgressIndicator
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,7 +24,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.HOW_TO_ENABLE_RESTRCITED_PERMS
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 private const val StepCount = 2
 
@@ -58,9 +60,9 @@ fun SetupScreen(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
                 Surface(
                     onClick = { uriHandler.openUri(HOW_TO_ENABLE_RESTRCITED_PERMS) },
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    color = styleColors().errorContainer,
+                    contentColor = styleColors().onErrorContainer,
                     modifier = Modifier
                         .navigationBarsPadding()
                         .padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
@@ -88,9 +90,8 @@ fun SetupScreen(
                 .fillMaxSize()
                 .padding(pv)
         ) {
-            LinearWavyProgressIndicator(
-                progress = { progress },
-                stopSize = 0.dp,
+            LinearProgressIndicator(
+                progress = progress,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp, vertical = 1.dp)

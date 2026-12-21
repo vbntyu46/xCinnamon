@@ -129,11 +129,7 @@ fun AudioAttachment(
         targetValue = if (isPressed) 0.88f else 1f,
         animationSpec = bouncySpec()
     )
-    val playShape = rememberAnimatedShape(
-        condition = isPlayerPlaying,
-        shapeA = MaterialShapes.Circle,
-        shapeB = MaterialShapes.Cookie9Sided
-    )
+    val playShape = CircleShape
     val rotation = remember { Animatable(0f) }
 
     LaunchedEffect(isPlayerPlaying) {

@@ -26,22 +26,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.material3.contentColorFor
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,14 +71,16 @@ import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItemDefaults
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
+import com.sosauce.cinnamon.core.ui.style.StyledCard
+import com.sosauce.cinnamon.core.ui.style.styleColors
+import com.sosauce.cinnamon.core.ui.style.styleError
 import com.sosauce.cinnamon.core.utils.SharedTransitionKeys
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactActionsRow
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactInfos
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
-import com.sosauce.nekobites.components.LoadingBox
-
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 @Composable
 fun SharedTransitionScope.ContactDetailsScreen(
     state: ContactDetailsState,
@@ -98,18 +97,22 @@ fun SharedTransitionScope.ContactDetailsScreen(
     val moreOptionsDescription = stringResource(R.string.more_options)
     var showAccountPicker by remember { mutableStateOf(false) }
 
+    // every number blocked -> the menu offers to unblock the contact instead
+    val isContactBlocked = state.contact.isBlocked
+    val colors = styleColors()
+
     val moreOptions = listOf(
         MoreOptions(
             onClick = { showBlockDialog = true },
             icon = R.drawable.block,
-            text = R.string.block,
-            tint = MaterialTheme.colorScheme.error
+            text = if (isContactBlocked) R.string.unblock else R.string.block,
+            tint = styleError()
         ),
         MoreOptions(
             onClick = { onHandleContactDetailsAction(ContactDetailsAction.DeleteContact) },
             icon = R.drawable.delete,
             text = R.string.delete,
-            tint = MaterialTheme.colorScheme.error
+            tint = styleError()
         )
     )
 
@@ -151,7 +154,7 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                 index,
                                 state.rawContacts.count()
                             ),
-                            backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            backgroundColor = colors.surfaceContainerHighest,
                             leadingContent = {
                                 Text(
                                     text = "${index + 1}.",
@@ -168,7 +171,21 @@ fun SharedTransitionScope.ContactDetailsScreen(
     }
 
 
-    if (showBlockDialog) {
+    if (showBlockDialog && isContactBlocked) {
+        BlockUnblockDialog(
+            displayName = state.contact.displayName,
+            isBlocked = true,
+            onDismissRequest = { showBlockDialog = false },
+            onConfirm = {
+                onHandleContactDetailsAction(ContactDetailsAction.UnblockContact)
+                showBlockDialog = false
+            },
+            confirmationText = stringResource(
+                R.string.unblock_contact_u_sure,
+                state.contact.displayName
+            )
+        )
+    } else if (showBlockDialog) {
         BlockUnblockDialog(
             displayName = state.contact.displayName,
             isBlocked = false,
@@ -190,8 +207,8 @@ fun SharedTransitionScope.ContactDetailsScreen(
             additionalContent = {
                 val corners by animateDpAsState(if (blockEmailsToo) 50.dp else 12.dp)
                 val color by animateColorAsState(
-                    if (blockEmailsToo) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                    if (blockEmailsToo) colors.primary
+                    else colors.surfaceContainerHighest
                 )
 
                 Button(
@@ -264,9 +281,10 @@ fun SharedTransitionScope.ContactDetailsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     CuteNavigationButtonSurface(onNavigateUp = onNavigateBack)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    // tonal capsule around the paired actions, in the active style's card
+                    StyledCard(
+                        cornerRadius = 50.dp,
+                        color = colors.surfaceContainerHigh
                     ) {
                         Row {
                             IconButton(
@@ -337,7 +355,7 @@ fun SharedTransitionScope.ContactDetailsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
+                                .background(colors.surfaceContainer)
                         )
                         AsyncImage(
                             model = state.settings.poster,
@@ -348,9 +366,9 @@ fun SharedTransitionScope.ContactDetailsScreen(
                             contentScale = ContentScale.Crop
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.surface,
+                    StyledCard(
+                        cornerRadius = 50.dp,
+                        color = colors.surface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .align(Alignment.TopCenter)
@@ -381,7 +399,7 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                                     modifier = Modifier
                                         .background(
-                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                            color = colors.secondaryContainer,
                                             shape = CircleShape
                                         )
                                         .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -389,12 +407,12 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                     Icon(
                                         painter = painterResource(R.drawable.company),
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                        tint = colors.onSecondaryContainer
                                     )
                                     Text(
                                         text = company,
                                         style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                            color = colors.onSecondaryContainer
                                         )
                                     )
                                 }
@@ -430,7 +448,7 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                 ),
                             size = iconSize,
                             contactPfp = state.details.photo,
-                            shape = MaterialShapes.Cookie9Sided.toShape()
+                            shape = CircleShape
                         )
 
                     }

@@ -28,7 +28,25 @@ class CallingStateMapper(
     private val simsRepository: SimsRepository
 ) {
 
+    companion object {
+        /**
+         * How long the ended call keeps its name, number and photo on screen. The call screen is
+         * dismissed as soon as the state is [CallUiState.ENDED], so this only has to outlast that.
+         */
+        const val CALL_ENDED_GRACE_MILLIS = 1500L
+    }
+
     private val sims = mutableMapOf<PhoneAccountHandle, CuteSimCard>()
+
+    /**
+     * The last state of a live call and the moment it ended.
+     *
+     * Telecom drops the call from [InCallState] the instant it disconnects, while the call screen
+     * stays on screen for a moment longer. Without this, the name, number, photo and timer vanish
+     * during that moment and the screen reads "Unknown" for a call that wasn't unknown at all.
+     */
+    private var lastLive: CallingState? = null
+    private var endedAt = 0L
 
     // Re-maps every second, so the call timers move
     private val ticker = flow {
@@ -53,10 +71,10 @@ class CallingStateMapper(
         audio: CallAudio,
         now: Long = System.currentTimeMillis()
     ): CallingState {
-        if (state !is InCallState.Active) return CallingState(callState = CallUiState.ENDED)
+        if (state !is InCallState.Active) return endedState(now)
 
         val primary = state.primaryCall
-        return CallingState(
+        val mapped = CallingState(
             callState = primary.state.toUiState(),
             number = primary.number?.beautifyNumber().orEmpty(),
             displayName = primary.contactName,
@@ -77,6 +95,30 @@ class CallingStateMapper(
                     timeSpentInCall = other.elapsedSeconds(now)
                 )
             }
+        )
+        // remember who we were talking to, for the "call ended" moment right after
+        lastLive = mapped
+        endedAt = 0L
+        return mapped
+    }
+
+    /**
+     * The call is gone: keep showing its name, number, photo and duration while the call screen
+     * winds down, instead of collapsing to an empty "Unknown" state for a moment.
+     */
+    private fun endedState(now: Long): CallingState {
+        val last = lastLive ?: return CallingState(callState = CallUiState.ENDED)
+        if (endedAt == 0L) endedAt = now
+        if (now - endedAt > CALL_ENDED_GRACE_MILLIS) {
+            lastLive = null
+            endedAt = 0L
+            return CallingState(callState = CallUiState.ENDED)
+        }
+        return last.copy(
+            callState = CallUiState.ENDED,
+            isHolding = false,
+            isMuted = false,
+            otherCall = null
         )
     }
 

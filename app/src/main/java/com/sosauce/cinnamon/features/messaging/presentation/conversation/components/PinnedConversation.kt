@@ -3,7 +3,7 @@
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components
 
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.material3.Badge
+import com.sosauce.cinnamon.core.ui.style.StyledUnreadBadge
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,18 +28,13 @@ fun PinnedConversation(
 
     val badge: (@Composable () -> Unit)? = if (conversation.unreadCount > 0) {
         {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.defaultMinSize(25.dp, 25.dp)
-            ) {
-                Text(
-                    text = if (conversation.unreadCount > 99) {
-                        stringResource(R.string.unread_count_overflow)
-                    } else {
-                        conversation.unreadCount.toString()
-                    }
-                )
-            }
+            StyledUnreadBadge(
+                text = if (conversation.unreadCount > 99) {
+                    stringResource(R.string.unread_count_overflow)
+                } else {
+                    conversation.unreadCount.toString()
+                }
+            )
         }
     } else null
 

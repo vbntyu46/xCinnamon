@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar
 
+import androidx.compose.foundation.shape.CircleShape
 import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.animation.core.animateDpAsState
@@ -16,7 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
+import com.sosauce.cinnamon.core.ui.miuix.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
@@ -42,6 +43,7 @@ import com.sosauce.cinnamon.core.utils.isImage
 import com.sosauce.cinnamon.core.utils.isVideo
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.ImageAttachment
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.VideoAttachment
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 private val AttachmentTileHeight = 96.dp
 
@@ -60,7 +62,7 @@ fun ReadyToSendAttachment(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .background(styleColors().surfaceContainerHighest)
     ) {
         when {
             isImage -> {
@@ -89,13 +91,13 @@ fun ReadyToSendAttachment(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(MaterialShapes.Cookie9Sided.toShape())
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                            .clip(CircleShape)
+                            .background(styleColors().secondaryContainer)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.file_filled),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            tint = styleColors().onSecondaryContainer
                         )
                     }
                     Spacer(Modifier.width(10.dp))
@@ -113,7 +115,7 @@ fun ReadyToSendAttachment(
                             ),
                             maxLines = 1,
                             style = MaterialTheme.typography.labelMediumEmphasized,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = styleColors().onSurfaceVariant
                         )
                     }
                 }

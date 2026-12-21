@@ -13,11 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun CurrentIndicator(
     visible: Boolean,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = styleColors().primary
 ) {
 
     AnimatedVisibility(

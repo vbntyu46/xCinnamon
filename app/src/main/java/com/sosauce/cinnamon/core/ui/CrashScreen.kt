@@ -2,6 +2,7 @@
 
 package com.sosauce.cinnamon.core.ui
 
+import androidx.compose.foundation.shape.CircleShape
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
@@ -19,14 +20,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import com.sosauce.cinnamon.core.ui.miuix.Button
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.toShape
@@ -60,7 +62,7 @@ fun CrashScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = 10.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = styleColors().surfaceContainerHigh,
                         shape = RoundedCornerShape(50)
                     )
                     .padding(10.dp)
@@ -97,8 +99,8 @@ fun CrashScreen(
                     },
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = contentColorFor(MaterialTheme.colorScheme.secondaryContainer)
+                        containerColor = styleColors().secondaryContainer,
+                        contentColor = contentColorFor(styleColors().secondaryContainer)
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -119,8 +121,8 @@ fun CrashScreen(
                     onClick = onClose,
                     shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer)
+                        containerColor = styleColors().primaryContainer,
+                        contentColor = contentColorFor(styleColors().primaryContainer)
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -154,15 +156,15 @@ fun CrashScreen(
                         modifier = Modifier
                             .size(55.dp)
                             .background(
-                                color = MaterialTheme.colorScheme.error,
-                                shape = MaterialShapes.Cookie9Sided.toShape()
+                                color = styleColors().error,
+                                shape = CircleShape
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.warning),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onError
+                            tint = styleColors().onError
                         )
                     }
                     Spacer(5.dp)
@@ -174,7 +176,7 @@ fun CrashScreen(
                         Text(
                             text = "You can report the crash if you want",
                             style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = styleColors().onSurfaceVariant
                             )
                         )
 
@@ -185,7 +187,7 @@ fun CrashScreen(
                 Box(
                     modifier = Modifier
                         .background(
-                            MaterialTheme.colorScheme.surfaceContainer,
+                            styleColors().surfaceContainer,
                             RoundedCornerShape(24.dp)
                         )
                         .horizontalScroll(rememberScrollState())

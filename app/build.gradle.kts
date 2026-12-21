@@ -16,7 +16,7 @@ androidComponents {
             variant.outputs.single { it.outputType == VariantOutputConfiguration.OutputType.SINGLE }
 
         @Suppress("UnstableApiUsage")
-        mainOutput.outputFileName = "Cinnamon_${mainOutput.versionName.get()}.apk"
+        mainOutput.outputFileName = "xCinnamon_${mainOutput.versionName.get()}.apk"
     }
 }
 
@@ -34,7 +34,7 @@ android {
         minSdk = 26
         targetSdk = 37
         versionCode = 14
-        versionName = "1.4.1"
+        versionName = "1.4.2"
 
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -47,7 +47,7 @@ android {
     signingConfigs {
         create("release") {
             val keystoreFile = System.getenv("KEYSTORE_FILE")
-            val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+            val keystorePassword = System.getenv("KEYSTORE_PASSWORE")
             val keyAlias = System.getenv("KEY_ALIAS")
             val keyPassword = System.getenv("KEY_PASSWORD")
             if (keystoreFile != null && keystorePassword != null && keyAlias != null && keyPassword != null) {
@@ -100,6 +100,9 @@ android {
 }
 
 dependencies {
+    implementation(libs.miuix.preference)
+    implementation(libs.haze.materials)
+    implementation(libs.cloudy)
     // AndroidX core
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -118,6 +121,10 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.foundation.layout)
     implementation(libs.androidx.material3)
+
+    // Liquid glass UI (miuix)
+    implementation(libs.kyant.backdrop)
+    implementation(libs.kyant.shapes)
 
     // Navigation 3
     implementation(libs.androidx.navigation3.runtime)
@@ -153,15 +160,25 @@ dependencies {
     implementation(libs.ez.vcard)
 
     // UI libraries
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.material)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.glass)
+
     implementation(libs.nekobites)
     implementation(libs.sweetselect.compose)
     implementation(libs.haze)
-    implementation(libs.haze.blur)
-    implementation(libs.haze.materials)
-    implementation(libs.cloudy)
     implementation(libs.colorpicker.compose)
     implementation(libs.material.kolor)
     implementation(libs.squircle.shape)
     implementation(libs.lottie.compose)
     implementation(libs.zoomable)
+}
+
+// miuix-ui тянет material-color-utilities 6.x, а materialkolor 5.x нужна 5.x
+configurations.configureEach {
+    resolutionStrategy {
+        force("com.materialkolor:material-color-utilities:5.0.1")
+            force("com.materialkolor:material-color-utilities-android:5.0.1")
+    }
 }

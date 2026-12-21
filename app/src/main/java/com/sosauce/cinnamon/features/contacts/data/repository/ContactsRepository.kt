@@ -20,7 +20,11 @@ import androidx.core.net.toUri
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.beautifyNumber
+import com.sosauce.cinnamon.core.utils.BlockResult
 import com.sosauce.cinnamon.core.utils.blockNumbers
+import com.sosauce.cinnamon.core.utils.blockNumbersWithResult
+import com.sosauce.cinnamon.core.utils.isNumberBlocked
+import com.sosauce.cinnamon.core.utils.unblockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.observe
 import com.sosauce.cinnamon.features.contacts.data.model.ContactsPage
 import com.sosauce.cinnamon.features.contacts.data.model.CuteContactEntity
@@ -497,7 +501,7 @@ class ContactsRepository(
                         number = number.beautifyNumber(),
                         type = cursor.getInt(typeColumn),
                         isDefault = isDefault,
-                        isBlocked = BlockedNumberContract.isBlocked(context, number)
+                        isBlocked = context.isNumberBlocked(number)
                     )
                 } else if (isDefault && !existing.isDefault) {
                     phones[key] = existing.copy(isDefault = true)
@@ -578,7 +582,7 @@ class ContactsRepository(
                                 email = data1,
                                 type = data2,
                                 isDefault = isDefault,
-                                isBlocked = BlockedNumberContract.isBlocked(context, data1)
+                                isBlocked = context.isNumberBlocked(data1)
                             )
                         } else if (isDefault && !existing.isDefault) {
                             emails[key] = existing.copy(isDefault = true)
@@ -738,7 +742,7 @@ class ContactsRepository(
                                     number = number,
                                     type = cursor.getInt(data2Col),
                                     isDefault = isDefault,
-                                    isBlocked = BlockedNumberContract.isBlocked(context, number)
+                                    isBlocked = context.isNumberBlocked(number)
                                 )
                             )
                         }
@@ -1387,6 +1391,23 @@ class ContactsRepository(
         phones: List<String>,
         emails: List<String> = emptyList()
     ): Boolean = context.blockNumbers(phones + emails)
+
+    /**
+     * Blocks every phone number (and email when given) of a contact, with the reason of a failure
+     */
+    suspend fun blockContactWithResult(
+        phones: List<String>,
+        emails: List<String> = emptyList()
+    ): BlockResult = context.blockNumbersWithResult(phones + emails)
+
+    /**
+     * Blocks / unblocks loose numbers (call logs, dialer…)
+     */
+    suspend fun blockNumbers(numbers: List<String>): BlockResult =
+        context.blockNumbersWithResult(numbers)
+
+    suspend fun unblockNumbers(numbers: List<String>): BlockResult =
+        context.unblockNumbersWithResult(numbers)
 
     companion object {
         private val CONTACT_PROJECTION = arrayOf(

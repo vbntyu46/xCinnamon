@@ -1,14 +1,8 @@
-@file:OptIn(
-    ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalHazeApi::class
-)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,27 +12,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -47,7 +34,11 @@ import androidx.paging.compose.itemKey
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.ConversationsSelectedBar
+import com.sosauce.cinnamon.core.ui.components.searchbars.GlassFab
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
+import com.sosauce.cinnamon.core.ui.glass.GlassPillButton
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold
+import com.sosauce.cinnamon.core.ui.glass.MainGlassTopBar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
@@ -55,12 +46,11 @@ import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.Conversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.PinnedConversation
 import com.sosauce.cinnamon.setup.SetupDefaultMessageApp
-import com.sosauce.nekobites.animations.AnimatedFab
-import com.sosauce.nekobites.components.LoadingBox
-import com.sosauce.nekobites.components.NoXFound
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
-import dev.chrisbanes.haze.ExperimentalHazeApi
+import com.sosauce.cinnamon.core.ui.style.rememberMainTopBarScrollBehavior
 
 @Composable
 fun SharedTransitionScope.ConversationsScreen(
@@ -72,6 +62,7 @@ fun SharedTransitionScope.ConversationsScreen(
     onHandleConversationsAction: (ConversationsAction) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val scrollBehavior = rememberMainTopBarScrollBehavior()
     val sweetSelectState = rememberSweetSelectState<CuteConversation>()
     val isDefaultSmsApp by PermissionUtils.observeHasDefaultApp(PermissionUtils.SMS)
 
@@ -79,24 +70,25 @@ fun SharedTransitionScope.ConversationsScreen(
         onDefaultSmsAppChanged(isDefaultSmsApp)
     }
 
-    Scaffold(
+    GlassScaffold(
+        sharedTransitionScope = this,
+        topBar = {
+            MainGlassTopBar(
+                title = stringResource(R.string.messages),
+                isContentScrolled = listState.canScrollBackward,
+                scrollBehavior = scrollBehavior,
+                onNavigate = onNavigate
+            )
+        },
         bottomBar = {
             MainSearchbar(
                 textFieldState = textFieldState,
                 isInSelectionMode = sweetSelectState.isInSelectionMode,
-                sortingMenu = {},
-                fab = {
-                    AnimatedVisibility(
-                        visible = isDefaultSmsApp,
-                        enter = slideInVertically { it },
-                        exit = slideOutVertically { it }
-                    ) {
-                        AnimatedFab(
-                            onClick = { onNavigate(Screen.StartConversation) },
-                            icon = R.drawable.add
-                        )
-                    }
-                },
+                fab = GlassFab(
+                    icon = R.drawable.add,
+                    visible = isDefaultSmsApp,
+                    onClick = { onNavigate(Screen.StartConversation) }
+                ),
                 selectedBar = {
                     ConversationsSelectedBar(
                         modifier = Modifier.selfAlignHorizontally(),
@@ -106,27 +98,21 @@ fun SharedTransitionScope.ConversationsScreen(
                         onDeleteConversations = {
                             val threadIds = sweetSelectState.selectedItems.map { it.threadId }
                             onHandleConversationsAction(
-                                ConversationsAction.DeleteConversations(
-                                    threadIds
-                                )
+                                ConversationsAction.DeleteConversations(threadIds)
                             )
                             sweetSelectState.clearSelected()
                         },
                         onArchiveThreads = {
                             val threadIds = sweetSelectState.selectedItems.map { it.threadId }
                             onHandleConversationsAction(
-                                ConversationsAction.ArchiveConversations(
-                                    threadIds
-                                )
+                                ConversationsAction.ArchiveConversations(threadIds)
                             )
                             sweetSelectState.clearSelected()
                         },
                         onPinThreads = {
                             val threadIds = sweetSelectState.selectedItems.map { it.threadId }
                             onHandleConversationsAction(
-                                ConversationsAction.PinConversations(
-                                    threadIds
-                                )
+                                ConversationsAction.PinConversations(threadIds)
                             )
                             sweetSelectState.clearSelected()
                         }
@@ -136,8 +122,6 @@ fun SharedTransitionScope.ConversationsScreen(
             )
         }
     ) { paddingValues ->
-
-
         if (!isDefaultSmsApp) {
             Box(
                 modifier = Modifier
@@ -146,54 +130,47 @@ fun SharedTransitionScope.ConversationsScreen(
             ) {
                 SetupDefaultMessageApp(onNext = {})
             }
-            return@Scaffold
-        }
-
-        LoadingBox(
-            isLoading = state.isLoading
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = paddingValues,
-                state = listState
+        } else {
+            LoadingBox(
+                isLoading = state.isLoading
             ) {
-                if (state.hasArchivedThreads) {
-                    item(LazyListKeys.ARCHIVED) {
-                        FilledTonalButton(
-                            onClick = { onNavigate(Screen.ArchivedThreads) },
-                            shapes = ButtonDefaults.shapes(),
-                            modifier = Modifier
-                                .animateItem()
-                                .selfAlignHorizontally()
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.archived_outlined),
-                                contentDescription = null
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = paddingValues,
+                    state = listState
+                ) {
+                    if (state.hasArchivedThreads) {
+                        item(LazyListKeys.ARCHIVED) {
+                            GlassPillButton(
+                                text = stringResource(R.string.archived),
+                                icon = R.drawable.archived_outlined,
+                                onClick = { onNavigate(Screen.ArchivedThreads) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .selfAlignHorizontally()
                             )
-                            Spacer(Modifier.width(5.dp))
-                            Text(stringResource(R.string.archived))
+                            Spacer(Modifier.height(10.dp))
                         }
-                        Spacer(Modifier.height(10.dp))
                     }
+                    threadsList(
+                        pinnedConversations = state.pinnedConversations,
+                        conversations = conversations,
+                        searchQuery = state.searchQuery,
+                        sweetSelectState = sweetSelectState,
+                        onNavigate = onNavigate,
+                        sharedTransitionScope = this@ConversationsScreen,
+                        onHandleConversationsAction = onHandleConversationsAction,
+                        emptyState = {
+                            NoXFound(
+                                headlineText = R.string.no_convo_found,
+                                bodyText = R.string.no_convo_found_desc,
+                                icon = R.drawable.message_rounded
+                            )
+                        }
+                    )
                 }
-
-                threadsList(
-                    pinnedConversations = state.pinnedConversations,
-                    conversations = conversations,
-                    searchQuery = state.searchQuery,
-                    sweetSelectState = sweetSelectState,
-                    onNavigate = onNavigate,
-                    sharedTransitionScope = this@ConversationsScreen,
-                    onHandleConversationsAction = onHandleConversationsAction,
-                    emptyState = {
-                        NoXFound(
-                            headlineText = R.string.no_convo_found,
-                            bodyText = R.string.no_convo_found_desc,
-                            icon = R.drawable.message_rounded
-                        )
-                    }
-                )
             }
         }
     }
@@ -214,8 +191,7 @@ fun LazyListScope.threadsList(
         conversationCount = conversations.itemCount,
         conversationKey = conversations.itemKey { it.threadId },
         conversationAt = { conversations[it] },
-        isEmpty = conversations.itemCount == 0 &&
-                conversations.loadState.refresh is LoadState.NotLoading,
+        isEmpty = conversations.itemCount == 0 && conversations.loadState.refresh is LoadState.NotLoading,
         searchQuery = searchQuery,
         sweetSelectState = sweetSelectState,
         onNavigate = onNavigate,
@@ -270,11 +246,9 @@ private fun LazyListScope.threadsList(
                 items = pinnedConversations,
                 key = { it.threadId }
             ) { conversation ->
-
                 val isSelected by remember(conversation) {
                     derivedStateOf { sweetSelectState.isSelected(conversation) }
                 }
-
                 PinnedConversation(
                     modifier = Modifier
                         .fillMaxHeight()
@@ -301,9 +275,7 @@ private fun LazyListScope.threadsList(
             key = conversationKey
         ) { index ->
             val conversation = conversationAt(index) ?: return@items
-
             val isSelected by sweetSelectState.isSelectedAsState(conversation)
-
             Conversation(
                 conversation = conversation,
                 modifier = Modifier.animateItem(),
@@ -319,6 +291,7 @@ private fun LazyListScope.threadsList(
             )
         }
     }
+
     if (isEmpty && pinnedConversations.isEmpty()) {
         item { emptyState() }
     }

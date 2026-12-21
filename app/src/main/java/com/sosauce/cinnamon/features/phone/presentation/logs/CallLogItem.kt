@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +42,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
+import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
@@ -53,7 +55,7 @@ import com.sosauce.cinnamon.features.phone.domain.CallType
 import com.sosauce.cinnamon.features.phone.domain.CuteCallLog
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
-import com.sosauce.nekobites.components.AnimatedSelectedIcon
+import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,7 +71,11 @@ fun CallLogItem(
     onLongClick: () -> Unit,
     onCallLogsAction: (CallLogsAction) -> Unit,
     onNavigate: (Screen) -> Unit,
-    onDeleteCallLog: () -> Unit
+    onDeleteCallLog: () -> Unit,
+    /**
+     * Places the call of this log, through the screen's confirmation
+     */
+    onPlaceCall: () -> Unit = { onCallLogsAction(CallLogsAction.CallNumber(callLog.number)) }
 ) {
 
 
@@ -78,8 +84,30 @@ fun CallLogItem(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var showMoreOptions by remember { mutableStateOf(false) }
+    var showBlockDialog by remember { mutableStateOf(false) }
+    // the log already knows it, and the local copy is what flips when it's blocked from here
+    var isBlocked by remember(callLog.id, callLog.number) { mutableStateOf(callLog.isBlocked) }
+
+    if (showBlockDialog) {
+        BlockUnblockDialog(
+            displayName = callLog.displayName,
+            isBlocked = isBlocked,
+            onDismissRequest = { showBlockDialog = false },
+            onConfirm = {
+                onCallLogsAction(
+                    if (isBlocked) {
+                        CallLogsAction.UnblockNumber(callLog.number, callLog.displayName)
+                    } else {
+                        CallLogsAction.BlockNumber(callLog.number, callLog.displayName)
+                    }
+                )
+                isBlocked = !isBlocked
+                showBlockDialog = false
+            }
+        )
+    }
     val scale by animateFloatAsState(
-        targetValue = if (isSelected) 0.95f else 1f
+        targetValue = 1f
     )
 
 
@@ -90,11 +118,13 @@ fun CallLogItem(
         CallType.REJECTED -> R.drawable.block
     }
 
-    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val colors = styleColors()
+    // green of a answered call, the style's error for a missed one
     val iconColor = when (callLog.callType) {
-        CallType.INCOMING, CallType.OUTGOING -> if (isDarkTheme) Color(0xFF81C784) else Color(0xFF2E7D32)
-        CallType.MISSED -> MaterialTheme.colorScheme.error
-        CallType.REJECTED -> MaterialTheme.colorScheme.onSurfaceVariant
+        CallType.INCOMING, CallType.OUTGOING ->
+            if (colors.surface.luminance() < 0.5f) Color(0xFF81C784) else Color(0xFF2E7D32)
+        CallType.MISSED -> colors.error
+        CallType.REJECTED -> colors.onSurfaceVariant
     }
 
 
@@ -102,9 +132,7 @@ fun CallLogItem(
         if (callLog.presentation == CallPresentation.ALLOWED) {
             add(
                 MoreOptions(
-                    onClick = {
-                        onCallLogsAction(CallLogsAction.CallNumber(callLog.number))
-                    },
+                    onClick = { onPlaceCall() },
                     icon = R.drawable.phone,
                     text = R.string.call
                 )
@@ -156,13 +184,22 @@ fun CallLogItem(
                     )
                 )
             }
+            // block straight from the call log, no need to go through the contact
+            add(
+                MoreOptions(
+                    onClick = { showBlockDialog = true },
+                    icon = R.drawable.block,
+                    text = if (isBlocked) R.string.unblock else R.string.block,
+                    tint = colors.error
+                )
+            )
         }
         add(
             MoreOptions(
                 onClick = onDeleteCallLog,
                 text = R.string.delete,
                 icon = R.drawable.delete,
-                tint = MaterialTheme.colorScheme.error
+                tint = colors.error
             )
         )
     }
@@ -177,12 +214,13 @@ fun CallLogItem(
         onClick = onClick,
         onLongClick = onLongClick,
         leadingContent = {
-            AnimatedSelectedIcon(
+            StyledSelectedIcon(
                 isSelected = isSelected
             ) {
                 DefaultContactIcon(
                     firstLetter = callLog.displayName.firstOrNull(),
-                    contactPfp = callLog.photo
+                    contactPfp = callLog.photo,
+                    isBlocked = isBlocked
                 )
             }
         },
@@ -218,7 +256,7 @@ fun CallLogItem(
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
@@ -245,7 +283,7 @@ fun CallLogItem(
                 Text(
                     text = location,
                     style = MaterialTheme.typography.bodySmallEmphasized.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 )
             }

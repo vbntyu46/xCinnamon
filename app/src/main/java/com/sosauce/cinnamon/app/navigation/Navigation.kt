@@ -14,7 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.retain.RetainedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -28,11 +32,14 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.datastore.rememberInitialScreenBlocking
 import com.sosauce.cinnamon.core.ui.ChatColor
 import com.sosauce.cinnamon.core.ui.components.dialogs.SimPickerDialog
 import com.sosauce.cinnamon.core.ui.navBackTransition
 import com.sosauce.cinnamon.core.ui.navForwardTransition
+import com.sosauce.cinnamon.core.ui.navTabTransition
+import com.sosauce.cinnamon.core.utils.BlockResult
 import com.sosauce.cinnamon.core.utils.LocalScreen
 import com.sosauce.cinnamon.core.utils.createDefaultDialerIntent
 import com.sosauce.cinnamon.core.utils.createDefaultSmsIntent
@@ -102,9 +109,29 @@ fun Nav(
         smsRoleLauncher.launchRoleRequest(context.createDefaultSmsIntent())
     }
 
-    LaunchedEffect(intent) { backStack.handleIntent(context, intent) }
+    // Handled once per intent: the back stack is saved, so after a recreation (rotation, theme or
+    // interface style change) handling the same intent again would push its screen a second time
+    var handledIntent by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(intent) {
+        if (!handledIntent) {
+            backStack.handleIntent(context, intent)
+            handledIntent = true
+        }
+    }
 
-
+    // Chat colors follow the screen on top: the conversation, its info page and its theming page
+    // use the thread's color, every other screen the app colors, as soon as the back stack changes.
+    val topScreen = backStack.lastOrNull() as? Screen
+    val chatThreadOnTop = when (topScreen) {
+        is Screen.ConversationDetails -> topScreen.threadId
+        is Screen.AboutConversation -> topScreen.threadId
+        is Screen.ConversationTheming -> topScreen.threadId.takeIf { it != GLOBAL_THREAD_ID }
+        else -> null
+    }
+    SideEffect { ChatColor.activeThreadId = chatThreadOnTop }
+    DisposableEffect(Unit) {
+        onDispose { ChatColor.activeThreadId = null }
+    }
 
     CompositionLocalProvider(
         LocalScreen provides (backStack.last() as Screen)
@@ -112,14 +139,32 @@ fun Nav(
         SharedTransitionLayout {
             NavDisplay(
                 backStack = backStack,
-                modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                modifier = Modifier.background(styleColors().background),
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator()
                 ),
-                transitionSpec = { navForwardTransition() },
-                predictivePopTransitionSpec = { navBackTransition() },
-                popTransitionSpec = { navBackTransition() },
+                transitionSpec = {
+                    if (initialState.isMainTab() && targetState.isMainTab()) {
+                        navTabTransition()
+                    } else {
+                        navForwardTransition()
+                    }
+                },
+                predictivePopTransitionSpec = {
+                    if (initialState.isMainTab() && targetState.isMainTab()) {
+                        navTabTransition()
+                    } else {
+                        navBackTransition()
+                    }
+                },
+                popTransitionSpec = {
+                    if (initialState.isMainTab() && targetState.isMainTab()) {
+                        navTabTransition()
+                    } else {
+                        navBackTransition()
+                    }
+                },
                 entryProvider = entryProvider {
 
                     entry<Screen.Contacts> {
@@ -175,6 +220,14 @@ fun Nav(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
+
+                                is ContactDetailsEvent.BlockFinished -> showBlockResultToast(
+                                    context = context,
+                                    resources = resources,
+                                    result = event.result,
+                                    name = event.name,
+                                    blocked = event.blocked
+                                )
                             }
                         }
 
@@ -202,6 +255,13 @@ fun Nav(
                         ObserveAsEvents(viewModel.events) { event ->
                             when (event) {
                                 is CallLogsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                                is CallLogsEvent.BlockFinished -> showBlockResultToast(
+                                    context = context,
+                                    resources = resources,
+                                    result = event.result,
+                                    name = event.name,
+                                    blocked = event.blocked
+                                )
                             }
                         }
 
@@ -286,10 +346,8 @@ fun Nav(
                             }
                         }
 
-                        RetainedEffect(state.settings.color) {
-                            ChatColor.color = state.settings.color
-                            onRetire { ChatColor.color = null }
-                        }
+                        // the theme picks it up only while this thread is on top, see ChatColor
+                        SideEffect { ChatColor.register(key.threadId, state.settings.color) }
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -493,6 +551,32 @@ fun Nav(
 
 }
 
+
+/**
+ * Feedback of a block / unblock request. When Cinnamon isn't allowed to block, the caller also
+ * receives a RequestDefault… event that opens the role request.
+ */
+private fun showBlockResultToast(
+    context: Context,
+    resources: Resources,
+    result: BlockResult,
+    name: String,
+    blocked: Boolean
+) {
+    val text = when (result) {
+        BlockResult.SUCCESS -> resources.getString(
+            if (blocked) R.string.blocked_one else R.string.unblocked_one,
+            name
+        )
+
+        BlockResult.NOT_ALLOWED -> resources.getString(R.string.block_not_allowed)
+        BlockResult.FAILED -> resources.getString(
+            if (blocked) R.string.block_one_fail else R.string.unblock_one_fail,
+            name
+        )
+    }
+    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+}
 
 private fun showConversationEventToast(
     context: Context,

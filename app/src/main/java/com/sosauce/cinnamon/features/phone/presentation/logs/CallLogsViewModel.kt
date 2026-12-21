@@ -14,6 +14,8 @@ import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
 import com.sosauce.cinnamon.core.datastore.UserPreferences
+import com.sosauce.cinnamon.core.utils.BlockResult
+import com.sosauce.cinnamon.features.contacts.data.repository.ContactsRepository
 import com.sosauce.cinnamon.core.utils.listPagingConfig
 import com.sosauce.cinnamon.features.phone.data.model.GroupedCallLog
 import com.sosauce.cinnamon.features.phone.data.repository.CallLogsPagingSource
@@ -49,7 +51,8 @@ import kotlin.time.Duration.Companion.milliseconds
 class CallLogsViewModel(
     private val callLogsRepository: CallLogsRepository,
     private val userPreferences: UserPreferences,
-    private val callLauncher: CallLauncher
+    private val callLauncher: CallLauncher,
+    private val contactsRepository: ContactsRepository
 ) : ViewModel() {
 
     val textFieldState = TextFieldState()
@@ -208,6 +211,18 @@ class CallLogsViewModel(
             }
 
             is CallLogsAction.DismissSimPicker -> _simPicker.update { null }
+
+            is CallLogsAction.BlockNumber -> viewModelScope.launch {
+                val result = contactsRepository.blockNumbers(listOf(action.number))
+                _events.send(CallLogsEvent.BlockFinished(result, action.displayName, blocked = true))
+                if (result == BlockResult.NOT_ALLOWED) _events.send(CallLogsEvent.RequestDefaultDialer)
+            }
+
+            is CallLogsAction.UnblockNumber -> viewModelScope.launch {
+                val result = contactsRepository.unblockNumbers(listOf(action.number))
+                _events.send(CallLogsEvent.BlockFinished(result, action.displayName, blocked = false))
+                if (result == BlockResult.NOT_ALLOWED) _events.send(CallLogsEvent.RequestDefaultDialer)
+            }
         }
     }
 
@@ -254,6 +269,14 @@ sealed interface CallLogsAction {
     data class CallNumber(val number: String) : CallLogsAction
     data class PickSim(val sim: SimChoice) : CallLogsAction
     data object DismissSimPicker : CallLogsAction
+
+    /**
+     * Adds the number of a call log to the system blocked numbers
+     *
+     * @param displayName shown in the confirmation toast
+     */
+    data class BlockNumber(val number: String, val displayName: String) : CallLogsAction
+    data class UnblockNumber(val number: String, val displayName: String) : CallLogsAction
 }
 
 sealed interface CallLogsEvent {
@@ -261,6 +284,15 @@ sealed interface CallLogsEvent {
      * The call couldn't be launched because Cinnamon isn't the default dialer app
      */
     data object RequestDefaultDialer : CallLogsEvent
+
+    /**
+     * A block ([blocked] = true) or unblock request from the call log menu finished
+     */
+    data class BlockFinished(
+        val result: BlockResult,
+        val name: String,
+        val blocked: Boolean
+    ) : CallLogsEvent
 }
 
 enum class CallLogsFilter {

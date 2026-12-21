@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-- Kotlin, Jetpack Compose, Material 3 Expressive, Navigation 3, coroutines/Flow, Koin, DataStore Preferences, Room (KSP), WorkManager, NekoBites.
+- Kotlin, Jetpack Compose, Miuix (HyperOS design system, see `MIUIX_REDESIGN.md`) on top of Material 3, Navigation 3, coroutines/Flow, Koin, DataStore Preferences, Room (KSP), WorkManager, NekoBites.
 - Contacts, call logs, SMS/MMS, SIMs and telephony go through Android platform APIs. Room only holds app-owned data, split across three databases: contact settings, conversation settings, scheduled messages (under each feature's `data/local/`).
 
 ## Structure
@@ -52,7 +52,8 @@ app/src/main/res/  Strings, drawables and other resources
 ## Rules
 
 - Put all user-facing text in `app/src/main/res/values/strings.xml`.
-- Use existing Compose/Material 3 Expressive components and theme colors.
+- Use the Miuix components (`top.yukonga.miuix.kmp.*` and `core/ui/miuix/`) and `MiuixTheme` colors.
+- The app has two interface styles (ZeroUI / Material 3, see `INTERFACE_STYLES.md`). Use the shared components from `core/ui/miuix/`, `core/ui/glass/` and `core/ui/style/`, which dispatch on `LocalUiStyle`; if a screen needs a raw Miuix or Material component, branch with `isMaterial()`.
 - Use existing repository/service abstractions for contacts, telephony, messaging and call logs.
 - Never add or upgrade dependencies without asking.
 - Never edit generated/build output.

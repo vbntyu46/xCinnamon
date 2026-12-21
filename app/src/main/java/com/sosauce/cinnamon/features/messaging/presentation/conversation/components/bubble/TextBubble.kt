@@ -25,6 +25,7 @@ import com.sosauce.cinnamon.core.utils.isLink
 import com.sosauce.cinnamon.core.utils.thenIf
 import com.sosauce.cinnamon.features.messaging.domain.MessageType
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.dashedBorder
+import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
 fun TextBubble(
@@ -64,8 +65,8 @@ fun TextBubbleContent(
 
     val uriHandler = LocalUriHandler.current
     val highlightContainer = if (isFocusedMatch) {
-        MaterialTheme.colorScheme.tertiary
-    } else MaterialTheme.colorScheme.tertiaryContainer
+        styleColors().tertiary
+    } else styleColors().tertiaryContainer
     val highlightContent = contentColorFor(highlightContainer)
     val displayedText = remember(text, highlightQuery, highlightContainer, highlightContent) {
         text.highlightOccurrences(

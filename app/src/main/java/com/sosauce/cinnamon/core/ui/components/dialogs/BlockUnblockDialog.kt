@@ -2,16 +2,16 @@ package com.sosauce.cinnamon.core.ui.components.dialogs
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.style.styleError
 
 @Composable
 fun BlockUnblockDialog(
@@ -36,7 +36,7 @@ fun BlockUnblockDialog(
             Icon(
                 painter = painterResource(R.drawable.block),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
+                tint = styleError()
             )
         },
         title = { Text(stringResource(title)) },
