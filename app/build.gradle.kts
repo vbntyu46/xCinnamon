@@ -33,8 +33,8 @@ android {
         applicationId = "com.sosauce.cinnamon"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.4.2"
+        versionCode = 16
+        versionName = "1.6.0"
 
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -107,6 +107,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
     // App lock

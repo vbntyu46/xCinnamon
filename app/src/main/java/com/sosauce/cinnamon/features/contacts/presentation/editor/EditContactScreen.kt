@@ -19,6 +19,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
@@ -101,6 +102,10 @@ import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButtonSurface
+import com.sosauce.cinnamon.features.contacts.presentation.components.ContactGroupsSheet
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.SaveToAccountDialog
+import com.sosauce.cinnamon.features.contacts.presentation.crop.CropMode
+import com.sosauce.cinnamon.features.contacts.presentation.crop.ImageCropperDialog
 import com.sosauce.cinnamon.core.utils.copyMutate
 import com.sosauce.cinnamon.core.utils.formateEventDate
 import com.sosauce.cinnamon.core.utils.getItemShape
@@ -130,11 +135,42 @@ fun SharedTransitionScope.EditContactScreen(
 
     var rawContact by retain(state.rawContact) { mutableStateOf(state.rawContact) }
     var showUnsavedChangesWarning by remember { mutableStateOf(false) }
+    var showGroupsSheet by remember { mutableStateOf(false) }
+    var showSaveToDialog by remember { mutableStateOf(false) }
+    val assignedGroups = state.groups.filter { it.id in state.groupIds }
 
     val hasUnsavedChanges = state.rawContact != rawContact
 
     BackHandler(hasUnsavedChanges) {
         showUnsavedChangesWarning = true
+    }
+
+    if (showSaveToDialog) {
+        SaveToAccountDialog(
+            accounts = state.accounts,
+            onDismissRequest = { showSaveToDialog = false },
+            onPickAccount = { account ->
+                showSaveToDialog = false
+                onHandeEditContactAction(EditContactAction.SaveEditedContact(rawContact, account))
+            }
+        )
+    }
+
+    if (showGroupsSheet) {
+        ContactGroupsSheet(
+            groups = state.groups,
+            accounts = listOfNotNull(state.groupAccount),
+            memberIds = state.groupIds,
+            onDismissRequest = { showGroupsSheet = false },
+            onToggle = { group -> onHandeEditContactAction(EditContactAction.ToggleGroup(group)) },
+            onCreate = { title, account ->
+                onHandeEditContactAction(EditContactAction.CreateGroup(title, account))
+            },
+            onRename = { group, title ->
+                onHandeEditContactAction(EditContactAction.RenameGroup(group, title))
+            },
+            onDelete = { group -> onHandeEditContactAction(EditContactAction.DeleteGroup(group)) }
+        )
     }
 
     if (showUnsavedChangesWarning) {
@@ -175,36 +211,54 @@ fun SharedTransitionScope.EditContactScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val imagePicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    var pendingCrop by remember { mutableStateOf<Pair<Uri, CropMode>?>(null) }
 
-            if (uri == null) return@rememberLauncherForActivityResult
+    fun savePoster(uri: Uri) {
+        scope.launch(Dispatchers.IO) {
 
-            scope.launch(Dispatchers.IO) {
+            File(state.settings.poster).delete()
 
-                File(state.settings.poster).delete()
+            val file = File(
+                context.filesDir,
+                "poster_${state.rawContact.contactId}_${System.currentTimeMillis()}.jpg"
+            )
 
-                val file = File(
-                    context.filesDir,
-                    "poster_${state.rawContact.contactId}_${System.currentTimeMillis()}.jpg"
-                )
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                file.outputStream().use { output -> input.copyTo(output) }
+            }
 
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    file.outputStream().use { output -> input.copyTo(output) }
-                }
-
-                onHandleContactSettingsAction(
-                    ContactSettingsActions.UpsertContactSettings(
-                        state.settings.copy(
-                            poster = file.path
-                        )
+            onHandleContactSettingsAction(
+                ContactSettingsActions.UpsertContactSettings(
+                    state.settings.copy(
+                        poster = file.path
                     )
                 )
+            )
+        }
+    }
+
+    pendingCrop?.let { (uri, mode) ->
+        ImageCropperDialog(
+            uri = uri,
+            mode = mode,
+            onDismissRequest = { pendingCrop = null },
+            onCropped = { cropped ->
+                pendingCrop = null
+                when (mode) {
+                    CropMode.ProfilePicture -> rawContact = rawContact.copy(photoString = cropped.toString())
+                    CropMode.Poster -> savePoster(cropped)
+                }
             }
+        )
+    }
+
+    val imagePicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            uri?.let { pendingCrop = it to CropMode.Poster }
         }
     val pfpPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            uri?.let { rawContact = rawContact.copy(photoString = it.toString()) }
+            uri?.let { pendingCrop = it to CropMode.ProfilePicture }
         }
     // index of the event being edited, -1 when adding a new one
     var eventPickerIndex by remember { mutableStateOf<Int?>(null) }
@@ -287,9 +341,13 @@ fun SharedTransitionScope.EditContactScreen(
                     )
                     AnimatedFab(
                         onClick = {
-                            onHandeEditContactAction(
-                                EditContactAction.SaveEditedContact(rawContact)
-                            )
+                            if (state.isCreateInsteadOfEdit && state.accounts.size > 1) {
+                                showSaveToDialog = true
+                            } else {
+                                onHandeEditContactAction(
+                                    EditContactAction.SaveEditedContact(rawContact)
+                                )
+                            }
                         },
                         icon = R.drawable.check,
                         enabled = rawContact != state.rawContact
@@ -413,6 +471,20 @@ fun SharedTransitionScope.EditContactScreen(
                     )
                 }
 
+                if (assignedGroups.isNotEmpty()) {
+                    Spacer(Modifier.height(25.dp))
+                    FieldGroup {
+                        assignedGroups.forEach { group ->
+                            LabelRow(
+                                title = group.title,
+                                onClickRemove = {
+                                    onHandeEditContactAction(EditContactAction.ToggleGroup(group))
+                                }
+                            )
+                        }
+                    }
+                }
+
                 Spacer(Modifier.height(25.dp))
 
                 ContactDataSection(
@@ -428,7 +500,7 @@ fun SharedTransitionScope.EditContactScreen(
                             types = PhoneTypes,
                             typeLabel = {
                                 ContactsContract.CommonDataKinds.Phone
-                                    .getTypeLabel(resources, it, "Custom").toString()
+                                    .getTypeLabel(resources, it, resources.getString(R.string.custom_label)).toString()
                             },
                             isDefault = phone.isDefault,
                             onTypeChange = { type ->
@@ -488,7 +560,7 @@ fun SharedTransitionScope.EditContactScreen(
                             types = EmailTypes,
                             typeLabel = {
                                 ContactsContract.CommonDataKinds.Email
-                                    .getTypeLabel(resources, it, "Custom").toString()
+                                    .getTypeLabel(resources, it, resources.getString(R.string.custom_label)).toString()
                             },
                             isDefault = email.isDefault,
                             onTypeChange = { type ->
@@ -550,7 +622,7 @@ fun SharedTransitionScope.EditContactScreen(
                             types = AddressTypes,
                             typeLabel = {
                                 ContactsContract.CommonDataKinds.StructuredPostal
-                                    .getTypeLabel(resources, it, "Custom").toString()
+                                    .getTypeLabel(resources, it, resources.getString(R.string.custom_label)).toString()
                             },
                             isDefault = address.isDefault,
                             onTypeChange = { type ->
@@ -643,7 +715,7 @@ fun SharedTransitionScope.EditContactScreen(
                                     type = event.type,
                                     typeLabel = {
                                         ContactsContract.CommonDataKinds.Event
-                                            .getTypeLabel(resources, it, "Custom").toString()
+                                            .getTypeLabel(resources, it, resources.getString(R.string.custom_label)).toString()
                                     },
                                     onTypeChange = { type ->
                                         rawContact = rawContact.copy(
@@ -772,6 +844,12 @@ fun SharedTransitionScope.EditContactScreen(
                         icon = R.drawable.event,
                         text = R.string.add_event,
                         onClick = { eventPickerIndex = -1 }
+                    )
+                    AddDataButton(
+                        isVisible = state.groupAccount != null,
+                        icon = R.drawable.label,
+                        text = R.string.add_label,
+                        onClick = { showGroupsSheet = true }
                     )
                     AddDataButton(
                         isVisible = rawContact.note == null,
@@ -1201,6 +1279,47 @@ private fun TypeMenuButton(
                         onTypeChange(option)
                         expanded = false
                     }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabelRow(
+    title: String,
+    onClickRemove: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(2.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.label),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = title,
+                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 16.dp)
+                    .basicMarquee()
+            )
+            IconButton(
+                onClick = onClickRemove,
+                shapes = IconButtonDefaults.shapes()
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.remove_all_filled),
+                    contentDescription = stringResource(R.string.remove_field),
+                    tint = MaterialTheme.colorScheme.error
                 )
             }
         }

@@ -22,12 +22,20 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -37,8 +45,11 @@ import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberContactSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberSortContactsAscending
 import com.sosauce.cinnamon.core.ui.components.ContactsSelectedBar
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.GlassFab
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.ui.glass.GlassMenuItem
@@ -49,10 +60,13 @@ import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
+import com.sosauce.cinnamon.features.contacts.presentation.components.ContactSwipeBox
 import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteContact
 import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import com.sosauce.cinnamon.core.ui.miuix.NoXFound
+import com.sosauce.nekobites.components.SelectOverlayAction
+import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.rememberSweetSelectState
 import com.sosauce.cinnamon.core.ui.style.rememberMainTopBarScrollBehavior
 import com.sosauce.cinnamon.core.ui.style.styleColors
@@ -66,6 +80,8 @@ fun SharedTransitionScope.ContactsScreen(
     onHandleContactsAction: (ContactsAction) -> Unit
 ) {
     var sortContactsAscending by rememberSortContactsAscending()
+    val swipeRight by rememberContactSwipeRight()
+    val swipeLeft by rememberContactSwipeLeft()
     val sweetSelectState = rememberSweetSelectState<CuteContact>()
     val listState = rememberLazyListState()
     val scrollBehavior = rememberMainTopBarScrollBehavior()
@@ -74,13 +90,49 @@ fun SharedTransitionScope.ContactsScreen(
 
     // being either one is enough to access contacts
     val isDefaultApp = isDefaultSmsApp || isDefaultDialer
+    val pullToRefreshState = rememberPullToRefreshState()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshState by remember(contacts) { derivedStateOf { contacts.loadState.refresh } }
 
     LaunchedEffect(isDefaultApp) {
         onHandleContactsAction(ContactsAction.DefaultAppChanged(isDefaultApp))
     }
 
-    // account filters, shown under the sort direction in the glass menu
-    val accountOptions = state.accountsToCount.toList().map { (account, count) ->
+    LaunchedEffect(refreshState) {
+        if (isRefreshing && refreshState !is LoadState.Loading) {
+            isRefreshing = false
+        }
+    }
+
+    // label & account filters, shown under the sort direction in the glass menu
+    val labelOptions = buildList {
+        if (state.labelsToCount.isNotEmpty()) {
+            add(
+                GlassMenuItem(
+                    text = stringResource(R.string.all),
+                    icon = R.drawable.label,
+                    selected = state.labelFilter == null,
+                    onClick = {
+                        onHandleContactsAction(ContactsAction.ChangeLabelFiltering(null))
+                    }
+                )
+            )
+            state.labelsToCount.forEach { (label, count) ->
+                add(
+                    GlassMenuItem(
+                        text = label,
+                        summary = count.toString(),
+                        icon = R.drawable.label,
+                        selected = state.labelFilter == label,
+                        onClick = {
+                            onHandleContactsAction(ContactsAction.ChangeLabelFiltering(label))
+                        }
+                    )
+                )
+            }
+        }
+    }
+    val accountOptions = labelOptions + state.accountsToCount.toList().map { (account, count) ->
         GlassMenuItem(
             text = account,
             summary = count.toString(),
@@ -154,67 +206,137 @@ fun SharedTransitionScope.ContactsScreen(
             LoadingBox(
                 isLoading = state.isLoading
             ) {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = paddingValues,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                ) {
-                    // selects the contact while in selection mode, opens it otherwise
-                    val onContactClick: (CuteContact) -> Unit = { contact ->
-                        if (sweetSelectState.isInSelectionMode) {
-                            sweetSelectState.toggle(contact)
-                        } else {
-                            onNavigate(Screen.ContactDetails(contact.id))
-                        }
-                    }
-
-                    contactsList(
-                        favorites = state.favorites,
-                        contacts = contacts,
-                        emptyState = {
-                            NoXFound(
-                                headlineText = R.string.no_contacts_found,
-                                bodyText = R.string.no_contacts_found_desc,
-                                icon = R.drawable.contacts
-                            )
-                        },
-                        favoriteContactItem = { contact ->
-                            val isSelected by sweetSelectState.isSelectedAsState(contact)
-                            FavoriteContact(
-                                modifier = Modifier.animateItem(
-            fadeInSpec = tween(160),
-            placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
-            fadeOutSpec = tween(160)
-        ),
-                                contact = contact,
-                                isSelected = isSelected,
-                                onClick = { onContactClick(contact) },
-                                onLongClick = { sweetSelectState.toggle(contact) },
-                                showNumber = false
-                            )
-                        }
-                    ) { contact ->
-                        val isSelected by sweetSelectState.isSelectedAsState(contact)
-                        ContactListItem(
-                            modifier = Modifier.animateItem(
-            fadeInSpec = tween(160),
-            placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
-            fadeOutSpec = tween(160)
-        ),
-                            contact = contact,
-                            isSelected = isSelected,
-                            onClick = { onContactClick(contact) },
-                            onLongClick = { sweetSelectState.toggle(contact) },
-                            showNumber = false
+                PullToRefreshBox(
+                    modifier = Modifier.fillMaxSize(),
+                    isRefreshing = isRefreshing,
+                    state = pullToRefreshState,
+                    indicator = {
+                        PullToRefreshDefaults.LoadingIndicator(
+                            state = pullToRefreshState,
+                            isRefreshing = isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter)
                         )
+                    },
+                    onRefresh = {
+                        isRefreshing = true
+                        contacts.refresh()
+                    }
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = paddingValues,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    ) {
+                        // selects the contact while in selection mode, opens it otherwise
+                        val onContactClick: (CuteContact) -> Unit = { contact ->
+                            if (sweetSelectState.isInSelectionMode) {
+                                sweetSelectState.toggle(contact)
+                            } else {
+                                onNavigate(Screen.ContactDetails(contact.id))
+                            }
+                        }
+
+                        contactsList(
+                            favorites = state.favorites,
+                            contacts = contacts,
+                            emptyState = {
+                                NoXFound(
+                                    headlineText = R.string.no_contacts_found,
+                                    bodyText = R.string.no_contacts_found_desc,
+                                    icon = R.drawable.contacts
+                                )
+                            },
+                            favoriteContactItem = { contact ->
+                                val isSelected by sweetSelectState.isSelectedAsState(contact)
+
+                                SelectOverlayItem(
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = tween(160),
+                                        placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
+                                        fadeOutSpec = tween(160)
+                                    ),
+                                    enabled = !sweetSelectState.isInSelectionMode,
+                                    actions = contactSelectActions(contact, onHandleContactsAction),
+                                    onSelect = { sweetSelectState.toggle(contact) }
+                                ) { showOverlay ->
+                                    FavoriteContact(
+                                        contact = contact,
+                                        isSelected = isSelected,
+                                        onClick = { onContactClick(contact) },
+                                        onLongClick = {
+                                            if (sweetSelectState.isInSelectionMode) {
+                                                sweetSelectState.toggle(contact)
+                                            } else {
+                                                showOverlay()
+                                            }
+                                        },
+                                        showNumber = false
+                                    )
+                                }
+                            }
+                        ) { contact ->
+                            val isSelected by sweetSelectState.isSelectedAsState(contact)
+
+                            SelectOverlayItem(
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = tween(160),
+                                    placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
+                                    fadeOutSpec = tween(160)
+                                ),
+                                enabled = !sweetSelectState.isInSelectionMode,
+                                actions = contactSelectActions(contact, onHandleContactsAction),
+                                onSelect = { sweetSelectState.toggle(contact) }
+                            ) { showOverlay ->
+                                ContactSwipeBox(
+                                    contact = contact,
+                                    swipeRight = swipeRight,
+                                    swipeLeft = swipeLeft,
+                                    enabled = !sweetSelectState.isInSelectionMode,
+                                    onHandleContactsAction = onHandleContactsAction,
+                                    onNavigate = onNavigate
+                                ) {
+                                    ContactListItem(
+                                        contact = contact,
+                                        isSelected = isSelected,
+                                        onClick = { onContactClick(contact) },
+                                        onLongClick = {
+                                            if (sweetSelectState.isInSelectionMode) {
+                                                sweetSelectState.toggle(contact)
+                                            } else {
+                                                showOverlay()
+                                            }
+                                        },
+                                        showNumber = false
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun contactSelectActions(
+    contact: CuteContact,
+    onHandleContactsAction: (ContactsAction) -> Unit
+): List<SelectOverlayAction> = listOf(
+    SelectOverlayAction(
+        label = stringResource(if (contact.isFavorite) R.string.remove_favorite else R.string.add_favorite),
+        icon = R.drawable.favorite,
+        onClick = { onHandleContactsAction(ContactsAction.ToggleFavorite(listOf(contact))) }
+    ),
+    SelectOverlayAction(
+        label = stringResource(R.string.delete),
+        icon = R.drawable.delete,
+        isDestructive = true,
+        onClick = { onHandleContactsAction(ContactsAction.DeleteContacts(listOf(contact.id))) }
+    )
+)
 
 fun LazyListScope.contactsList(
     favorites: List<CuteContact>,
@@ -233,10 +355,9 @@ fun LazyListScope.contactsList(
             ) {
                 items(
                     items = favorites,
-                    key = { it.id }
-                ) { contact ->
-                    favoriteContactItem(contact)
-                }
+                    key = { it.id },
+                    contentType = { "favorite" }
+                ) { contact -> favoriteContactItem(contact) }
             }
         }
     }
@@ -249,7 +370,7 @@ fun LazyListScope.contactsList(
         when (val item = contacts[index]) {
             is ContactsListItem.Header -> {
                 Text(
-                    text = item.letter.toString(),
+                    text = item.letter,
                     style = MaterialTheme.typography.bodyLargeEmphasized.copy(
                         color = styleColors().primary
                     ),
@@ -270,6 +391,8 @@ fun LazyListScope.contactsList(
             }
         }
     }
+
+    pagingLoadStates(contacts)
 }
 
 /**

@@ -139,7 +139,8 @@ fun VoicemailScreen(
                 if (state.voicemails.isNotEmpty()) {
                     items(
                         items = state.voicemails,
-                        key = { it.id }
+                        key = { it.id },
+                        contentType = { "voicemail" }
                     ) { voicemail ->
 
                         val isSelected by sweetSelectState.isSelectedAsState(voicemail)
@@ -154,6 +155,7 @@ fun VoicemailScreen(
                             onLongClick = { sweetSelectState.toggle(voicemail) },
                             voicemail = voicemail,
                             isSelected = isSelected,
+                            isInSelectionMode = sweetSelectState.isInSelectionMode,
                             isPlaying = activeVoicemail == voicemail && isVoicemailPlaying,
                             onPlayPause = {
                                 if (activeVoicemail != voicemail) {

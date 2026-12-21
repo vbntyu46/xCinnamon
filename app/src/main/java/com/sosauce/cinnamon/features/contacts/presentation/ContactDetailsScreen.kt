@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.sosauce.cinnamon.features.contacts.presentation
 
@@ -8,11 +8,16 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,9 +39,13 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold as Scaffold
 import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -44,17 +53,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.zIndex
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import coil3.compose.AsyncImage
@@ -71,16 +83,20 @@ import com.sosauce.cinnamon.core.ui.components.dialogs.BlockUnblockDialog
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItemDefaults
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
+import com.sosauce.cinnamon.core.ui.components.text.HeaderText
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import com.sosauce.cinnamon.core.ui.style.StyledCard
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.ui.style.styleError
 import com.sosauce.cinnamon.core.utils.SharedTransitionKeys
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactActionsRow
 import com.sosauce.cinnamon.features.contacts.presentation.components.ContactInfos
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.AccountPickerDialog
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.DeleteContactDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
-import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import kotlinx.coroutines.launch
 @Composable
 fun SharedTransitionScope.ContactDetailsScreen(
     state: ContactDetailsState,
@@ -89,83 +105,38 @@ fun SharedTransitionScope.ContactDetailsScreen(
     onHandleContactDetailsAction: (ContactDetailsAction) -> Unit
 ) {
 
-    var showMoreOptions by remember { mutableStateOf(false) }
     var showBlockDialog by remember { mutableStateOf(false) }
     var blockEmailsToo by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     var playFavoriteAnimation by remember { mutableStateOf(false) }
-    val moreOptionsDescription = stringResource(R.string.more_options)
     var showAccountPicker by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val shortcutBackground = MaterialTheme.colorScheme.primary.toArgb()
+    val shortcutForeground = MaterialTheme.colorScheme.onPrimary.toArgb()
 
-    // every number blocked -> the menu offers to unblock the contact instead
     val isContactBlocked = state.contact.isBlocked
     val colors = styleColors()
 
-    val moreOptions = listOf(
-        MoreOptions(
-            onClick = { showBlockDialog = true },
-            icon = R.drawable.block,
-            text = if (isContactBlocked) R.string.unblock else R.string.block,
-            tint = styleError()
-        ),
-        MoreOptions(
-            onClick = { onHandleContactDetailsAction(ContactDetailsAction.DeleteContact) },
-            icon = R.drawable.delete,
-            text = R.string.delete,
-            tint = styleError()
+    if (showDeleteDialog) {
+        DeleteContactDialog(
+            displayName = state.contact.displayName,
+            onDismissRequest = { showDeleteDialog = false },
+            onDelete = {
+                onHandleContactDetailsAction(ContactDetailsAction.DeleteContact)
+                showDeleteDialog = false
+            }
         )
-    )
+    }
 
     if (showAccountPicker) {
-        AlertDialog(
+        AccountPickerDialog(
+            rawContacts = state.rawContacts,
             onDismissRequest = { showAccountPicker = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.contact_filled),
-                    contentDescription = null
-                )
-            },
-            title = {
-                Text(
-                    text = stringResource(R.string.select_account_to_edit)
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showAccountPicker = false },
-                    shapes = ButtonDefaults.shapes()
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
-            text = {
-                Column {
-                    state.rawContacts.fastForEachIndexed { index, rawContact ->
-                        CuteListItem(
-                            onClick = {
-                                showAccountPicker = false
-                                onNavigate(
-                                    Screen.ContactEditor(
-                                        rawContactId = rawContact.id
-                                    )
-                                )
-                            },
-                            shape = CuteListItemDefaults.getItemShape(
-                                index,
-                                state.rawContacts.count()
-                            ),
-                            backgroundColor = colors.surfaceContainerHighest,
-                            leadingContent = {
-                                Text(
-                                    text = "${index + 1}.",
-                                    modifier = Modifier.padding(start = 10.dp)
-                                )
-                            }
-                        ) {
-                            Text(rawContact.accountName)
-                        }
-                    }
-                }
+            onPickRawContact = { rawContactId ->
+                showAccountPicker = false
+                onNavigate(Screen.ContactEditor(rawContactId = rawContactId))
             }
         )
     }
@@ -306,23 +277,6 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                     contentDescription = stringResource(R.string.edit_contact)
                                 )
                             }
-                            IconButton(
-                                onClick = { showMoreOptions = true },
-                                shapes = IconButtonDefaults.shapes(),
-                                modifier = Modifier.semantics {
-                                    contentDescription = moreOptionsDescription
-                                }
-                            ) {
-                                AnimatedDrawable(
-                                    atEnd = showMoreOptions,
-                                    drawable = AnimatedDrawableFile.MORE_VERT
-                                )
-                            }
-                            MoreOptionsMenu(
-                                expanded = showMoreOptions,
-                                onDismissRequest = { showMoreOptions = false },
-                                options = moreOptions
-                            )
                         }
                     }
                 }
@@ -392,29 +346,25 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                     .basicMarquee(),
                                 style = MaterialTheme.typography.headlineLargeEmphasized
                             )
-                            state.details.company?.let { company ->
+                            if (state.details.company != null || state.labels.isNotEmpty()) {
                                 Spacer(Modifier.height(5.dp))
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    modifier = Modifier
-                                        .background(
-                                            color = colors.secondaryContainer,
-                                            shape = CircleShape
-                                        )
-                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.company),
-                                        contentDescription = null,
-                                        tint = colors.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = company,
-                                        style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                                            color = colors.onSecondaryContainer
+                                    state.details.company?.let { company ->
+                                        DetailsChip(
+                                            icon = R.drawable.company,
+                                            text = company
                                         )
-                                    )
+                                    }
+                                    state.labels.forEach { label ->
+                                        DetailsChip(
+                                            icon = R.drawable.label,
+                                            text = label
+                                        )
+                                    }
                                 }
                             }
                             Spacer(Modifier.height(15.dp))
@@ -430,6 +380,74 @@ fun SharedTransitionScope.ContactDetailsScreen(
                                 onHandleContactDetailsAction = onHandleContactDetailsAction,
                                 onNavigate = onNavigate
                             )
+                            Spacer(Modifier.height(16.dp))
+                            Column {
+                                HeaderText(stringResource(R.string.contact_settings))
+                                ContactSettingItem(
+                                    icon = R.drawable.add_to_home_screen,
+                                    text = R.string.add_to_home_screen,
+                                    shape = CuteListItemDefaults.getItemShape(0, 4),
+                                    onClick = {
+                                        scope.launch {
+                                            val pinned = pinContactShortcut(
+                                                context = context,
+                                                contact = state.contact,
+                                                photo = state.details.photo,
+                                                background = shortcutBackground,
+                                                foreground = shortcutForeground
+                                            )
+                                            if (!pinned) {
+                                                Toast.makeText(context, R.string.pin_shortcut_unsupported, Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    }
+                                )
+                                val haptics = LocalHapticFeedback.current
+                                CuteListItem(
+                                    onClick = {
+                                        onHandleContactDetailsAction(
+                                            ContactDetailsAction.SetSendToVoicemail(!state.details.sendToVoicemail)
+                                        )
+                                    },
+                                    shape = CuteListItemDefaults.getItemShape(1, 4),
+                                    backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+                                    leadingContent = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.voicemail),
+                                            contentDescription = null,
+                                            modifier = Modifier.padding(start = 10.dp)
+                                        )
+                                    },
+                                    trailingContent = {
+                                        Switch(
+                                            checked = state.details.sendToVoicemail,
+                                            onCheckedChange = {
+                                                haptics.performHapticFeedback(
+                                                    if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                                                )
+                                                onHandleContactDetailsAction(ContactDetailsAction.SetSendToVoicemail(it))
+                                            },
+                                            modifier = Modifier.padding(end = 10.dp)
+                                        )
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.send_to_voicemail))
+                                }
+                                ContactSettingItem(
+                                    icon = R.drawable.block,
+                                    text = R.string.block,
+                                    shape = CuteListItemDefaults.getItemShape(2, 4),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    onClick = { showBlockDialog = true }
+                                )
+                                ContactSettingItem(
+                                    icon = R.drawable.delete,
+                                    text = R.string.delete,
+                                    shape = CuteListItemDefaults.getItemShape(3, 4),
+                                    tint = MaterialTheme.colorScheme.error,
+                                    onClick = { showDeleteDialog = true }
+                                )
+                            }
                         }
                     }
                     Box(
@@ -460,4 +478,63 @@ fun SharedTransitionScope.ContactDetailsScreen(
     }
 
 
+}
+
+@Composable
+private fun ContactSettingItem(
+    @DrawableRes icon: Int,
+    @StringRes text: Int,
+    shape: Shape,
+    tint: Color = LocalContentColor.current,
+    onClick: () -> Unit
+) {
+    CuteListItem(
+        onClick = onClick,
+        shape = shape,
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainer,
+        leadingContent = {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.padding(start = 10.dp)
+            )
+        }
+    ) {
+        Text(
+            text = stringResource(text),
+            color = tint
+        )
+    }
+}
+
+@Composable
+private fun DetailsChip(
+    @DrawableRes icon: Int,
+    text: String
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier
+            .background(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = CircleShape
+            )
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMediumEmphasized.copy(
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            maxLines = 1,
+            modifier = Modifier.basicMarquee()
+        )
+    }
 }

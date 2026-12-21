@@ -3,21 +3,31 @@ package com.sosauce.cinnamon.settings
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.datastore.rememberEnableT9Dialing
 import com.sosauce.cinnamon.core.datastore.rememberGroupSubsequentCalls
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
+import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.settings.components.AskEveryTimeSelector
+import com.sosauce.cinnamon.settings.components.CallConfirmationSetting
 import com.sosauce.cinnamon.settings.components.PhoneAccountHandleSelector
+import com.sosauce.cinnamon.core.ui.miuix.SettingsClickable
 import com.sosauce.cinnamon.core.ui.miuix.SettingsEmptyState
 import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
 import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
 import com.sosauce.cinnamon.core.ui.miuix.SettingsSwitch
+import com.sosauce.cinnamon.settings.components.NoSwipeAction
+import com.sosauce.cinnamon.settings.components.SpeedDialDialog
+import com.sosauce.cinnamon.settings.components.SwipeActionOption
+import com.sosauce.cinnamon.settings.components.SwipeActionsSettings
 import kotlinx.coroutines.flow.map
 import org.koin.androidx.compose.koinViewModel
 
@@ -28,6 +38,9 @@ fun SettingsPhone() {
     var t9Dialing by rememberEnableT9Dialing()
     var confirmBeforeCall by rememberConfirmBeforeCall()
     var proximitySensor by rememberProximitySensorInCall()
+    var swipeRight by rememberCallLogSwipeRight()
+    var swipeLeft by rememberCallLogSwipeLeft()
+    var showSpeedDial by remember { mutableStateOf(false) }
     val simsViewModel = koinViewModel<SimsViewModel>()
     val allHandles = remember(simsViewModel) {
         try {
@@ -55,7 +68,8 @@ fun SettingsPhone() {
             ) {
                 items(
                     items = allHandles.keys.toList(),
-                    key = { it.accountHandle }
+                    key = { it.accountHandle },
+                    contentType = { "account" }
                 ) { account ->
                     val handle = allHandles[account] ?: return@items
                     PhoneAccountHandleSelector(
@@ -76,7 +90,18 @@ fun SettingsPhone() {
         }
     }
 
+    if (showSpeedDial) {
+        SpeedDialDialog(onDismissRequest = { showSpeedDial = false })
+    }
+
     SettingsGroup(title = stringResource(R.string.phone)) {
+        CallConfirmationSetting()
+        SettingsClickable(
+            title = stringResource(R.string.speed_dial),
+            description = stringResource(R.string.speed_dial_desc),
+            icon = R.drawable.dialpad,
+            onClick = { showSpeedDial = true }
+        )
         SettingsSwitch(
             title = stringResource(R.string.enable_t9_dialing),
             checked = t9Dialing,
@@ -100,4 +125,19 @@ fun SettingsPhone() {
             onCheckedChange = { proximitySensor = !proximitySensor }
         )
     }
+
+    SwipeActionsSettings(
+        options = listOf(
+            NoSwipeAction,
+            SwipeActionOption(SwipeAction.DELETE, R.drawable.delete_filled, R.string.delete),
+            SwipeActionOption(SwipeAction.CALL, R.drawable.phone_filled, R.string.call),
+            SwipeActionOption(SwipeAction.MESSAGE, R.drawable.messages_filled, R.string.message),
+            SwipeActionOption(SwipeAction.BLOCK, R.drawable.block, R.string.block),
+            SwipeActionOption(SwipeAction.COPY_NUMBER, R.drawable.copy_filled, R.string.copy)
+        ),
+        swipeRight = swipeRight,
+        swipeLeft = swipeLeft,
+        onSwipeRightChange = { swipeRight = it },
+        onSwipeLeftChange = { swipeLeft = it }
+    )
 }

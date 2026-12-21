@@ -34,6 +34,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
+import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
 import com.sosauce.cinnamon.core.ui.anyDarkColorScheme
 import com.sosauce.cinnamon.core.ui.anyLightColorScheme
@@ -61,6 +62,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
     var incomingFullscreen by rememberIncomingCallFullscreen()
+    var swipeToRespond by rememberSwipeToRespond()
     val isSystemDark = isSystemInDarkTheme()
     val anyDark = anyDarkColorScheme()
     val anyLight = anyLightColorScheme()
@@ -117,7 +119,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     SettingsGroup(title = stringResource(R.string.appearance)) {
         InterfaceStylePicker(onPick = { pendingUiStyle = it })
         SettingsPicker(title = stringResource(R.string.theme)) {
-            items(themes, key = { it.value }) { option ->
+            items(themes, key = { it.value }, contentType = { "theme" }) { option ->
                 SelectableTile(
                     selected = theme == option.value,
                     onClick = { theme = option.value },
@@ -133,7 +135,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             }
         }
         SettingsPicker(title = stringResource(R.string.palette)) {
-            items(palettes, key = { it }) { palette ->
+            items(palettes, key = { it }, contentType = { "palette" }) { palette ->
                 PaletteTile(
                     paletteStyle = palette,
                     selected = palette == paletteStyle,
@@ -155,7 +157,7 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                     selected = useSystemFont,
                     onClick = { useSystemFont = true },
                     icon = R.drawable.system_font,
-                    label = R.string.system
+                    label = R.string.system_font_option
                 )
             }
         }
@@ -174,6 +176,11 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
             description = stringResource(R.string.incoming_call_fullscreen_desc),
             checked = incomingFullscreen,
             onCheckedChange = { incomingFullscreen = !incomingFullscreen }
+        )
+        SettingsSwitch(
+            title = stringResource(R.string.swipe_to_respond),
+            checked = swipeToRespond,
+            onCheckedChange = { swipeToRespond = !swipeToRespond }
         )
     }
 }

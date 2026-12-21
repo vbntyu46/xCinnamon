@@ -6,6 +6,8 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation
 
+import android.content.ClipData
+import android.telephony.PhoneNumberUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
@@ -17,8 +19,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.rememberTransformableState
-import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +34,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import android.telephony.PhoneNumberUtils
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -48,19 +50,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.RetainedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -73,12 +81,13 @@ import coil3.compose.AsyncImage
 import com.skydoves.cloudy.cloudy
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
-import com.sosauce.cinnamon.core.ui.CinnamonTheme
-import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.datastore.rememberChatZoomScale
 import com.sosauce.cinnamon.core.datastore.rememberEnablePinchToZoom
 import com.sosauce.cinnamon.core.telephony.message.ActiveThreadId
+import com.sosauce.cinnamon.core.ui.CinnamonTheme
 import com.sosauce.cinnamon.core.ui.components.CuteHero
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
+import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.isEmoji
 import com.sosauce.cinnamon.features.messaging.data.local.conversationSettings.ConversationSettingActions
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
@@ -93,17 +102,24 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.MmsBubble
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.SandwichPosition
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.TextBubble
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.MessageInfoDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationSearchTopBar
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationTopBar
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.DeleteMessagesDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.SelectedTopBar
+import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.nekobites.components.SelectOverlayAction
+import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import net.engawapg.lib.zoomable.ExperimentalZoomableApi
 import kotlin.math.abs
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import net.engawapg.lib.zoomable.ExperimentalZoomableApi
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -124,17 +140,16 @@ fun SharedTransitionScope.ConversationDetailsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     var chatFontScale by rememberChatZoomScale()
     val pinchToZoom by rememberEnablePinchToZoom()
-    val transformState = rememberTransformableState { _, zoomChange, _, _ ->
-        chatFontScale = (chatFontScale * zoomChange).coerceIn(0.9f, 2.2f)
-    }
+    var liveFontScale by remember { mutableFloatStateOf(chatFontScale) }
+    LaunchedEffect(chatFontScale) { liveFontScale = chatFontScale }
     val isGroupChat = state.participants.size > 1
     val senderOf = rememberSenderResolver(state.participants)
 
     val density = LocalDensity.current
-    val scaledDensity = remember(density, chatFontScale) {
+    val scaledDensity = remember(density, liveFontScale) {
         Density(
             density = density.density,
-            fontScale = density.fontScale * chatFontScale
+            fontScale = density.fontScale * liveFontScale
         )
     }
 
@@ -209,6 +224,9 @@ fun SharedTransitionScope.ConversationDetailsScreen(
     LoadingBox(
         isLoading = state.isLoading
     ) {
+        val screenOpenedAt = remember { System.currentTimeMillis() }
+        val scheduledKeysOnOpen = remember { state.scheduledMessages.map { it.listKey }.toSet() }
+        val animatedBubbleKeys = remember { mutableSetOf<String>() }
         Scaffold(
             topBar = {
                 AnimatedContent(
@@ -264,6 +282,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                     else -> {
                         ConversationBottomBar(
                             state = state,
+                            listState = listState,
                             prefilledMessage = prefilledMessage,
                             onSaveDraft = { draft ->
                                 onHandleConversationSettingsActions(
@@ -278,7 +297,28 @@ fun SharedTransitionScope.ConversationDetailsScreen(
         ) { paddingValues ->
 
             Box(
-                Modifier.fillMaxSize()
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(pinchToZoom) {
+                        if (!pinchToZoom) return@pointerInput
+                        awaitEachGesture {
+                            awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial
+                            )
+                            var zoomed = false
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.changes.count { it.pressed } >= 2) {
+                                    liveFontScale = (liveFontScale * event.calculateZoom())
+                                        .coerceIn(0.9f, 2.2f)
+                                    zoomed = true
+                                    event.changes.forEach { it.consume() }
+                                }
+                            } while (event.changes.any { it.pressed })
+                            if (zoomed) chatFontScale = liveFontScale
+                        }
+                    }
             ) {
                 AsyncImage(
                     model = state.settings.wallpaper,
@@ -296,11 +336,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                 ) {
                     LazyColumn(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .transformable(
-                                state = transformState,
-                                enabled = pinchToZoom
-                            ),
+                            .fillMaxSize(),
                         state = listState,
                         contentPadding = paddingValues,
                         reverseLayout = true
@@ -317,6 +353,14 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                                 val older = messageAt(listIndex + 1)
                                 val newer = messageAt(listIndex - 1)
                                 val isOldest = listIndex == totalCount - 1
+                                val animateIn = remember(message.listKey) {
+                                    val isNew = if (message.isScheduled) {
+                                        message.listKey !in scheduledKeysOnOpen
+                                    } else {
+                                        message.timestamp >= screenOpenedAt
+                                    }
+                                    isNew && animatedBubbleKeys.add(message.listKey)
+                                }
 
                                 ConversationMessageItem(
                                     message = message,
@@ -326,9 +370,12 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                                         ?: isOldest,
                                     sweetSelectState = sweetSelectState,
                                     isGroupChat = isGroupChat,
+                                    participants = state.participants,
+                                    sims = state.sims,
                                     senderOf = senderOf,
                                     highlightQuery = highlightQuery,
                                     isFocusedMatch = focusedMatchKey == message.listKey,
+                                    animateIn = animateIn,
                                     onHandleConversationActions = onHandleConversationActions,
                                     onNavigate = onNavigate
                                 )
@@ -375,6 +422,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
                             }
                         }
 
+                        pagingLoadStates(messages)
                     }
                 }
             }
@@ -386,7 +434,7 @@ fun SharedTransitionScope.ConversationDetailsScreen(
 private enum class TopBarMode { DEFAULT, SELECTION, SEARCH }
 
 // Past this many items a smooth scroll gets slow, so we jump instead
-private const val SEARCH_ANIMATED_SCROLL_MAX_DISTANCE = 40
+internal const val SEARCH_ANIMATED_SCROLL_MAX_DISTANCE = 40
 
 @Composable
 private fun LazyItemScope.ConversationMessageItem(
@@ -396,9 +444,12 @@ private fun LazyItemScope.ConversationMessageItem(
     showDateHeader: Boolean,
     sweetSelectState: SweetSelectState<CuteMessage>,
     isGroupChat: Boolean,
+    participants: List<Participant>,
+    sims: Map<Int, CuteSimCard>,
     senderOf: (CuteMessage) -> Participant?,
     highlightQuery: String?,
     isFocusedMatch: Boolean,
+    animateIn: Boolean = false,
     onHandleConversationActions: (ConversationActions) -> Unit,
     onNavigate: (Screen) -> Unit
 ) {
@@ -447,96 +498,206 @@ private fun LazyItemScope.ConversationMessageItem(
             }
         }
 
-        MessageLayout(
-            message = message,
-            sandwichPosition = sandwichPosition,
-            isSelected = isSelected,
-            isGroupChat = isGroupChat,
-            isTimestampVisible = isTimestampVisible,
-            onClick = {
-                if (sweetSelectState.isInSelectionMode) {
-                    sweetSelectState.toggle(message)
-                } else {
-                    isTimestampVisible = !isTimestampVisible
-                }
-            },
-            onLongClick = { sweetSelectState.toggle(message) },
-            sender = sender,
-            onSenderClick = { sender?.let { onNavigate(it.contactScreen()) } },
-            statusContent = {
-                AnimatedContent(
-                    targetState = message.type
-                ) {
-                    when (it) {
-                        MessageType.SENDING -> {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
-                                    color = styleColors().onSurfaceVariant,
-                                    size = 18.dp
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.sending),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = styleColors().onSurfaceVariant
-                                )
-                            }
-                        }
+        SelectOverlayItem(
+            enabled = !sweetSelectState.isInSelectionMode,
+            actions = messageSelectActions(
+                message = message,
+                participants = participants,
+                sims = sims,
+                senderOf = senderOf,
+                onNavigate = onNavigate,
+                onHandleConversationActions = onHandleConversationActions
+            ),
+            onSelect = { sweetSelectState.toggle(message) }
+        ) { showOverlay ->
+            MessageLayout(
+                message = message,
+                sandwichPosition = sandwichPosition,
+                isSelected = isSelected,
+                isGroupChat = isGroupChat,
+                isTimestampVisible = isTimestampVisible,
+                onClick = {
+                    when {
+                        sweetSelectState.isInSelectionMode -> sweetSelectState.toggle(message)
+                        message.type == MessageType.FAILED -> onHandleConversationActions(
+                            ConversationActions.RetryMessage(message)
+                        )
 
-                        MessageType.FAILED -> {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.info),
-                                    contentDescription = null,
-                                    tint = styleColors().error,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.not_sent),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    color = styleColors().error
-                                )
-                            }
-                        }
-
-                        else -> Unit
+                        else -> isTimestampVisible = !isTimestampVisible
                     }
+                },
+                onLongClick = {
+                    if (sweetSelectState.isInSelectionMode) {
+                        sweetSelectState.toggle(message)
+                    } else {
+                        showOverlay()
+                    }
+                },
+                sender = sender,
+                onSenderClick = { sender?.let { onNavigate(it.contactScreen()) } },
+                animateIn = animateIn,
+                statusContent = {
+                    AnimatedContent(
+                        targetState = message.type
+                    ) {
+                        when (it) {
+                            MessageType.SENDING -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+                                        color = styleColors().onSurfaceVariant,
+                                        size = 18.dp
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.sending),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        color = styleColors().onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            MessageType.FAILED -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.info),
+                                        contentDescription = null,
+                                        tint = styleColors().error,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.not_sent) + ", " +
+                                                stringResource(R.string.tap_to_retry),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        color = styleColors().error
+                                    )
+                                }
+                            }
+
+                            else -> Unit
+                        }
+                    }
+
                 }
+            ) {
 
-            }
-        ) {
-
-            val bubbleColor = when {
-                message.body.isEmoji() || message.isScheduled -> Color.Transparent
-                message.type == MessageType.RECEIVED -> styleColors().surfaceContainerHigh
-                else -> styleColors().primary
-            }
-            if (message.isMms) {
-                MmsBubble(
-                    message = message,
-                    sandwichPosition = sandwichPosition,
-                    bubbleColor = bubbleColor,
-                    onHandleConversationActions = onHandleConversationActions,
-                    highlightQuery = highlightQuery,
-                    isFocusedMatch = isFocusedMatch
-                )
-            } else {
-                TextBubble(
-                    body = message.body,
-                    type = message.type,
-                    sandwichPosition = sandwichPosition,
-                    isScheduled = message.isScheduled,
-                    bubbleColor = bubbleColor,
-                    highlightQuery = highlightQuery,
-                    isFocusedMatch = isFocusedMatch
-                )
+                val bubbleColor = when {
+                    message.body.isEmoji() || message.isScheduled -> Color.Transparent
+                    message.type == MessageType.RECEIVED -> styleColors().surfaceContainerHigh
+                    else -> styleColors().primary
+                }
+                if (message.isMms) {
+                    MmsBubble(
+                        message = message,
+                        sandwichPosition = sandwichPosition,
+                        bubbleColor = bubbleColor,
+                        onHandleConversationActions = onHandleConversationActions,
+                        highlightQuery = highlightQuery,
+                        isFocusedMatch = isFocusedMatch
+                    )
+                } else {
+                    TextBubble(
+                        body = message.body,
+                        type = message.type,
+                        sandwichPosition = sandwichPosition,
+                        isScheduled = message.isScheduled,
+                        bubbleColor = bubbleColor,
+                        highlightQuery = highlightQuery,
+                        isFocusedMatch = isFocusedMatch
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun messageSelectActions(
+    message: CuteMessage,
+    participants: List<Participant>,
+    sims: Map<Int, CuteSimCard>,
+    senderOf: (CuteMessage) -> Participant?,
+    onNavigate: (Screen) -> Unit,
+    onHandleConversationActions: (ConversationActions) -> Unit
+): List<SelectOverlayAction> {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var showInfoDialog by remember { mutableStateOf(false) }
+
+    if (showInfoDialog) {
+        MessageInfoDialog(
+            message = message,
+            correspondents = if (message.type == MessageType.RECEIVED) {
+                listOfNotNull(senderOf(message) ?: participants.firstOrNull())
+            } else {
+                participants
+            },
+            sim = message.subId?.let { sims[it] },
+            onDismissRequest = { showInfoDialog = false }
+        )
+    }
+
+    if (showDeleteDialog) {
+        DeleteMessagesDialog(
+            numberOfMessages = 1,
+            onDismissRequest = { showDeleteDialog = false },
+            onDelete = {
+                onHandleConversationActions(ConversationActions.DeleteSelectedMessages(listOf(message)))
+                showDeleteDialog = false
+            }
+        )
+    }
+
+    return buildList {
+        if (message.type == MessageType.FAILED) {
+            add(
+                SelectOverlayAction(
+                    label = stringResource(R.string.retry),
+                    icon = R.drawable.restart_alt,
+                    onClick = {
+                        onHandleConversationActions(ConversationActions.RetryMessage(message))
+                    }
+                )
+            )
+        }
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.forward),
+                icon = R.drawable.forward,
+                onClick = { onNavigate(Screen.Forwarding(message.body)) }
+            )
+        )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.copy),
+                icon = R.drawable.copy,
+                onClick = {
+                    scope.launch(Dispatchers.IO) {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", message.body)))
+                    }
+                }
+            )
+        )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.info),
+                icon = R.drawable.info,
+                onClick = { showInfoDialog = true }
+            )
+        )
+        add(
+            SelectOverlayAction(
+                label = stringResource(R.string.delete),
+                icon = R.drawable.delete,
+                isDestructive = true,
+                onClick = { showDeleteDialog = true }
+            )
+        )
     }
 }
 
@@ -584,7 +745,7 @@ private fun GroupChatPreview() {
         alice to "\uD83C\uDF5C",
         null to "See you there"
     )
-    val messages = script.mapIndexed { index, (sender, body) ->
+    val messages = script.mapIndexed { index, [sender, body] ->
         CuteMessage(
             id = index.toLong(),
             body = body,
@@ -608,7 +769,11 @@ private fun GroupChatPreview() {
         }
 
         LazyColumn(reverseLayout = true) {
-            itemsIndexed(messages, key = { _, message -> message.listKey }) { index, message ->
+            itemsIndexed(
+                messages,
+                key = { _, message -> message.listKey },
+                contentType = { _, _ -> "message" }
+            ) { index, message ->
                 ConversationMessageItem(
                     message = message,
                     older = messages.getOrNull(index + 1),
@@ -616,6 +781,8 @@ private fun GroupChatPreview() {
                     showDateHeader = index == messages.lastIndex,
                     sweetSelectState = sweetSelectState,
                     isGroupChat = true,
+                    participants = participants,
+                    sims = emptyMap(),
                     senderOf = senderOf,
                     highlightQuery = null,
                     isFocusedMatch = false,

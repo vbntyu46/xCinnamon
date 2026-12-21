@@ -78,7 +78,12 @@ fun SettingsScreen(
                 SettingsSubPage(stringResource(R.string.navigation), goBack) { SettingsNavigation() }
             }
             entry<SettingsScreens.Contacts> {
-                SettingsSubPage(stringResource(R.string.contacts), goBack) { SettingsContacts() }
+                SettingsSubPage(stringResource(R.string.contacts), goBack) {
+                    SettingsContacts(onNavigateToBlocked = { backStack.add(SettingsScreens.Blocked) })
+                }
+            }
+            entry<SettingsScreens.Blocked> {
+                SettingsSubPage(stringResource(R.string.blocked_contacts_numbers), goBack) { SettingsBlocked() }
             }
             entry<SettingsScreens.Phone> {
                 SettingsSubPage(stringResource(R.string.phone), goBack) { SettingsPhone() }
@@ -155,6 +160,12 @@ private fun SettingsHome(
             name = stringResource(R.string.messages),
             description = stringResource(R.string.messages_settings_desc),
             onClick = { backStack.add(SettingsScreens.Messages) }
+        ),
+        SettingsHomeEntry(
+            icon = R.drawable.contacts,
+            name = stringResource(R.string.contacts),
+            description = stringResource(R.string.contacts_settings_desc),
+            onClick = { backStack.add(SettingsScreens.Contacts) }
         ),
         SettingsHomeEntry(
             icon = R.drawable.phone,

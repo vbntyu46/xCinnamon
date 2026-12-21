@@ -72,49 +72,17 @@ fun SelectedTopBar(
     val colors = styleColors()
 
     if (showDeleteMsgDialog) {
-        AlertDialog(
+        DeleteMessagesDialog(
+            numberOfMessages = sweetSelectState.selectedItems.size,
             onDismissRequest = { showDeleteMsgDialog = false },
-            title = {
-                Text(
-                    pluralStringResource(
-                        R.plurals.delete_msg,
-                        sweetSelectState.selectedItems.size,
-                        sweetSelectState.selectedItems.size
-                    ),
+            onDelete = {
+                onHandleConversationActions(
+                    ConversationActions.DeleteSelectedMessages(
+                        sweetSelectState.selectedItems.toList()
+                    )
                 )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.are_you_sure_irreversible)
-                )
-            },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.delete_filled),
-                    contentDescription = null
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onHandleConversationActions(
-                            ConversationActions.DeleteSelectedMessages(
-                                sweetSelectState.selectedItems.toList()
-                            )
-                        )
-                        sweetSelectState.clearSelected()
-                        showDeleteMsgDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.delete))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDeleteMsgDialog = false }
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
+                sweetSelectState.clearSelected()
+                showDeleteMsgDialog = false
             }
         )
     }
@@ -213,4 +181,45 @@ fun SelectedTopBar(
             )
         }
     }
+}
+
+@Composable
+fun DeleteMessagesDialog(
+    numberOfMessages: Int,
+    onDismissRequest: () -> Unit,
+    onDelete: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = {
+            Text(pluralStringResource(R.plurals.delete_msg, numberOfMessages, numberOfMessages))
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.are_you_sure_irreversible)
+            )
+        },
+        icon = {
+            Icon(
+                painter = painterResource(R.drawable.delete_filled),
+                contentDescription = null
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDelete,
+                shapes = ButtonDefaults.shapes()
+            ) {
+                Text(stringResource(R.string.delete))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismissRequest,
+                shapes = ButtonDefaults.shapes()
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
 }

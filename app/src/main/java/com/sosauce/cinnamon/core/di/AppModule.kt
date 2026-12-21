@@ -23,6 +23,7 @@ import com.sosauce.cinnamon.features.contacts.data.backup.ContactsImportReposito
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsDao
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsDatabase
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.MIGRATION_1_2_CONTACT_SETTINGS
+import com.sosauce.cinnamon.features.contacts.data.repository.ContactGroupsRepository
 import com.sosauce.cinnamon.features.contacts.data.repository.ContactsRepository
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsViewModel
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsViewModel
@@ -49,15 +50,21 @@ import com.sosauce.cinnamon.features.messaging.presentation.customization.Themin
 import com.sosauce.cinnamon.features.messaging.presentation.starter.StartConversationViewModel
 import com.sosauce.cinnamon.features.phone.data.backup.CallLogsBackupRepository
 import com.sosauce.cinnamon.features.phone.data.backup.CallLogsImportRepository
+import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDatabase
+import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDetailsDao
 import com.sosauce.cinnamon.features.phone.data.repository.CallLogsRepository
 import com.sosauce.cinnamon.features.phone.data.repository.VoicemailsRepository
+import com.sosauce.cinnamon.features.incall.presentation.AddCallViewModel
 import com.sosauce.cinnamon.features.incall.presentation.CallingViewModel
 import com.sosauce.cinnamon.features.phone.presentation.dialer.DialerViewModel
 import com.sosauce.cinnamon.features.phone.presentation.logs.CallLogsViewModel
 import com.sosauce.cinnamon.features.phone.presentation.voicemail.VoicemailViewModel
 import com.sosauce.cinnamon.settings.AppLockSettingsViewModel
 import com.sosauce.cinnamon.settings.BackupViewModel
+import com.sosauce.cinnamon.settings.BlockedViewModel
+import com.sosauce.cinnamon.settings.ContactLabelsViewModel
 import com.sosauce.cinnamon.settings.SimsViewModel
+import com.sosauce.cinnamon.settings.SpeedDialViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -92,6 +99,14 @@ val appModule = module {
             klass = ContactSettingsDatabase::class.java,
             name = "contactSettingsEntity.db"
         ).addMigrations(MIGRATION_1_2_CONTACT_SETTINGS).build().dao
+    }
+
+    single<CallLogDetailsDao> {
+        Room.databaseBuilder(
+            context = androidContext(),
+            klass = CallLogDatabase::class.java,
+            name = "callLogs.db"
+        ).build().dao
     }
 
     single { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -131,6 +146,7 @@ val appModule = module {
     singleOf(::CuteTelephonyManager)
     singleOf(::MessagesRepository)
     singleOf(::ContactsRepository)
+    singleOf(::ContactGroupsRepository)
     singleOf(::ConversationsRepository)
     singleOf(::CallLogsRepository)
     singleOf(::VoicemailsRepository)
@@ -154,11 +170,15 @@ val appModule = module {
     viewModelOf(::VoicemailViewModel)
     viewModelOf(::DialerViewModel)
     viewModelOf(::CallingViewModel)
+    viewModelOf(::AddCallViewModel)
     viewModelOf(::BottomBarViewModel)
     viewModelOf(::BackupViewModel)
+    viewModelOf(::ContactLabelsViewModel)
+    viewModelOf(::BlockedViewModel)
     viewModelOf(::StartConversationViewModel)
     viewModelOf(::EditContactViewModel)
     viewModelOf(::SimsViewModel)
+    viewModelOf(::SpeedDialViewModel)
     viewModelOf(::ForwardingViewModel)
     viewModelOf(::AppLockSettingsViewModel)
 }

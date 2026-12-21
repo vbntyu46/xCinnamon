@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Cinnamon</string>
     <string name="empty" />
     <string name="cinnamon_by_sosauce">Cinnamon by sosauce</string>
@@ -22,6 +22,8 @@
     <string name="call">Call</string>
     <string name="copy_number">Copy number</string>
     <string name="send_msg">Send message</string>
+    <string name="scroll_to_bottom">Scroll to bottom</string>
+    <string name="send_scheduled_message" tools:ignore="MissingTranslation">Send scheduled message</string>
     <string name="delete">Delete</string>
     <string name="you_blocked_this_no">You blocked this number.</string>
     <string name="unblock_no">Unblock number ?</string>
@@ -109,6 +111,11 @@
     <string name="unknown_ringtone">Unknown ringtone</string>
     <string name="set_ringtone_error">Couldn\'t set ringtone</string>
     <string name="choose_image">Choose image</string>
+    <string name="rotate_left">Rotate left</string>
+    <string name="rotate_right">Rotate right</string>
+    <string name="flip_horizontal">Flip horizontally</string>
+    <string name="flip_vertical">Flip vertically</string>
+    <string name="reset">Reset</string>
     <string name="remove_image">Remove image</string>
     <string name="about">About</string>
     <string name="website">Website</string>
@@ -151,6 +158,8 @@
     <string name="no_result_found">No result found !</string>
     <string name="no_result_found_desc">Better luck next time !</string>
     <string name="not_sent">Not sent</string>
+    <string name="tap_to_retry">tap to retry</string>
+    <string name="retry">Retry</string>
     <string name="sending">Sending…</string>
     <string name="new_chat">New chat</string>
     <string name="new_group_chat">New group chat</string>
@@ -195,10 +204,13 @@
     <string name="answer">Answer</string>
     <string name="decline">Decline</string>
     <string name="mark_as_read">Mark as read</string>
+    <string name="copy_code">Copy %1$s</string>
+    <string name="code_copied">Code copied</string>
     <string name="add_contact">Add contact</string>
     <string name="clear_search">Clear search</string>
     <string name="wallpaper">Wallpaper</string>
     <string name="select_account_to_edit">Select account to edit</string>
+    <string name="save_to">Save to</string>
     <string name="delete_contact_error">There was a problem deleting the contact!</string>
     <string name="delete_contacts_error">There was a problem deleting some contacts!</string>
     <string name="no_contact_info">No info found for this contact</string>
@@ -269,6 +281,10 @@
     <string name="audio">Audio</string>
     <string name="hang_up">Hang up</string>
     <string name="swap">Swap</string>
+    <string name="add_call">Add call</string>
+    <string name="merge">Merge</string>
+    <string name="split">Split</string>
+    <string name="in_conference">In conference</string>
     <string name="hold_and_answer">Hold &amp; answer</string>
     <string name="end_and_answer">End &amp; answer</string>
     <string name="ongoing_call">Ongoing</string>
@@ -303,6 +319,7 @@
     <string name="appearance">Appearance</string>
     <string name="incoming_call_fullscreen">Full-screen incoming calls</string>
     <string name="incoming_call_fullscreen_desc">Show a big full-screen popup when someone calls, instead of a tiny notification</string>
+    <string name="swipe_to_respond">Swipe to respond</string>
     <string name="sim_card">SIM card</string>
     <string name="default_sim">Default SIM</string>
     <string name="default_sim_messages">Default SIM for messaging functions.</string>
@@ -335,6 +352,7 @@
     <string name="participants">Participants</string>
     <string name="view_contact">View contact</string>
     <string name="delete_conversation">Delete conversation</string>
+    <string name="notifications">Notifications</string>
     <string name="unread_count_overflow">99+</string>
     <string name="search">Search</string>
     <string name="search_conversation">Search conversation</string>
@@ -350,7 +368,6 @@
         <item quantity="one">File is too large to be sent by MMS! (carrier limit)</item>
         <item quantity="other">%d files too large to be sent by MMS! (carrier limit)</item>
     </plurals>
-    >
     <plurals name="matching_messages">
         <item quantity="one">%d message</item>
         <item quantity="other">%d messages</item>
@@ -412,7 +429,6 @@
         <item quantity="one">%d message</item>
         <item quantity="other">%d messages</item>
     </plurals>
-
     <!-- Interface style & blocking -->
     <string name="ui_style">Interface style</string>
     <string name="ui_style_desc">Component set used by the whole app</string>
@@ -441,4 +457,109 @@
         <item quantity="other">Are you sure you want to delete %d call logs ? This action cannot be undone !</item>
     </plurals>
 
+    <string name="system_font_option">System</string>
+    <string name="palette_tonal_spot">Tonal spot</string>
+    <string name="palette_expressive">Expressive</string>
+    <string name="palette_vibrant">Vibrant</string>
+    <string name="palette_fidelity">Fidelity</string>
+    <string name="number_copied">Number copied</string>
+    <string name="choose_import_account">Choose where to save imported contacts</string>
+    <string name="device_contacts_no_sync">Contacts saved on device do not sync with other devices</string>
+    <string name="couldnt_open_website">Couldn\'t open website</string>
+    <string name="palette_neutral">Neutral</string>
+    <string name="palette_monochrome">Monochrome</string>
+    <string name="palette_fruit_salad">Fruit salad</string>
+    <string name="custom_label">Custom</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="draft_prefix">Draft:</string>
+    <string name="and_x_more">and %1$d more</string>
+    <string name="unnamed_contact_index">Contact %1$d</string>
+    <string name="crash_title">Cinnamon crashed last time you used it!</string>
+    <string name="crash_subtitle">You can report the crash if you want</string>
+    <string name="choose_email_client">Choose an email app</string>
+    <string name="scheduled_msg_not_exists">Scheduled message does not exist</string>
+    <string name="not_default_sms_app">Cinnamon is not the default SMS app</string>
+    <string name="unknown_error">Unknown error</string>
+    <plurals name="delete_x_conversations_confirm">
+        <item quantity="one">Delete this conversation? This action cannot be undone.</item>
+        <item quantity="other">Delete %1$d conversations? This action cannot be undone.</item>
+    </plurals>
+    <string name="about_contact">About %1$s</string>
+    <string name="confirm_before_calling">Confirm before calling</string>
+    <string name="show_call_options">Show confirmation options</string>
+    <string name="hide_call_options">Hide confirmation options</string>
+    <string name="call_confirmation_off">Off</string>
+    <string name="call_confirmation_implicit">Implicit actions</string>
+    <string name="call_confirmation_implicit_desc">Actions that might unexpectedly start a call, like tapping a name in your call history</string>
+    <string name="call_confirmation_every">Every call</string>
+    <string name="call_confirmation_every_desc">Any way you start a call</string>
+    <string name="confirm_call_to">Call %1$s?</string>
+    <string name="call_recipient">Call %1$s</string>
+    <string name="speed_dial">Speed dial</string>
+    <string name="speed_dial_desc">Long-press a key on the dialpad to call its contact</string>
+    <string name="unassign_speed_dial">Remove speed dial</string>
+    <string name="not_assigned">Not assigned</string>
+    <string name="labels">Labels</string>
+    <string name="add_label">Add label</string>
+    <string name="manage_labels">Manage labels</string>
+    <string name="blocked_contacts_numbers">Blocked contacts &amp; numbers</string>
+    <string name="blocked_contacts">Blocked contacts</string>
+    <string name="blocked_numbers_emails">Blocked numbers &amp; emails</string>
+    <string name="no_blocked_contacts">No blocked contacts</string>
+    <string name="no_blocked_numbers_emails">No blocked numbers or emails</string>
+    <string name="new_label">New label</string>
+    <string name="create_label">Create label</string>
+    <string name="rename_label">Rename label</string>
+    <string name="delete_label">Delete label</string>
+    <string name="delete_label_u_sure">Delete the label \"%1$s\"? Its contacts won\'t be deleted.</string>
+    <string name="no_labels">No labels yet</string>
+    <string name="label_error">Couldn\'t update the label</string>
+    <string name="contact_settings">Contact settings</string>
+    <string name="add_to_home_screen">Add to home screen</string>
+    <string name="pin_shortcut_unsupported">Your launcher doesn\'t support adding shortcuts</string>
+    <string name="delete_contact">Delete contact</string>
+    <string name="send_to_voicemail">Send to voicemail</string>
+    <string name="send_to_voicemail_error">Couldn\'t update voicemail setting</string>
+    <string name="delete_contact_u_sure">Delete %1$s? This action cannot be undone.</string>
+    <string name="call_notes">Call notes</string>
+    <string name="scratchpad_placeholder">Jot something down…</string>
+    <string name="save_to_contact_notes">Save to contact notes</string>
+    <string name="saved_to_contact_notes">Saved to contact notes</string>
+    <string name="couldnt_save_to_contact_notes">Couldn\'t save to contact notes</string>
+    <string name="text_it_to_them">Text it to them</string>
+    <string name="copy_to_clipboard">Copy to clipboard</string>
+    <string name="view_note">View note</string>
+    <string name="done">Done</string>
+    <string name="select">Select</string>
+    <string name="pin">Pin</string>
+    <string name="unpin">Unpin</string>
+    <string name="archive">Archive</string>
+    <string name="unarchive">Unarchive</string>
+    <string name="add_favorite">Add to favorites</string>
+    <string name="remove_favorite">Remove from favorites</string>
+    <string name="forward">Forward</string>
+    <string name="copy">Copy</string>
+    <string name="info">Info</string>
+    <string name="message_details">Message details</string>
+    <string name="message_type">Type</string>
+    <string name="text_message">Text message (SMS)</string>
+    <string name="multimedia_message">Multimedia message (MMS)</string>
+    <string name="scheduled_message">Scheduled message</string>
+    <string name="message_from">From</string>
+    <string name="message_to">To</string>
+    <string name="message_sent">Sent</string>
+    <string name="message_received">Received</string>
+    <string name="message_scheduled_for">Scheduled for</string>
+    <string name="message_status">Status</string>
+    <string name="message_delivered">Delivered</string>
+    <string name="message_sim">SIM</string>
+    <string name="message_attachments">Attachments</string>
+    <string name="swipe_actions">Swipe actions</string>
+    <string name="swipe_right">Swipe right</string>
+    <string name="swipe_left">Swipe left</string>
+    <string name="nothing">Nothing</string>
+    <string name="edit">Edit</string>
+    <string name="favorite">Favorite</string>
+    <string name="message">Message</string>
+    <string name="no_contacts_add_call">well, seems like you aren\'t adding any contact to this call...</string>
 </resources>

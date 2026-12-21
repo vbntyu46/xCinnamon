@@ -16,6 +16,8 @@ import com.sosauce.cinnamon.features.contacts.presentation.ContactsPager
 import com.sosauce.cinnamon.features.contacts.presentation.toPhoneContactsSelection
 import com.sosauce.cinnamon.features.incall.CallLauncher
 import com.sosauce.cinnamon.features.incall.LaunchCallResult
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +52,7 @@ class DialerViewModel(
     private val _events = Channel<DialerEvent>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
@@ -93,15 +96,17 @@ class DialerViewModel(
     val state = combine(
         pager.favorites,
         pager.loaded,
-        searchResults
-    ) { favorites, loaded, matches ->
+        searchResults,
+        userPreferences.speedDials
+    ) { favorites, loaded, matches, speedDials ->
         DialerState(
             isLoading = !loaded || favorites == null,
             // favorites aren't paged, so they used to stay on screen while dialing: tapping one of
             // them then called a contact that has nothing to do with the typed number
             favorites = favorites
                 ?.filter { matches == null || it.id in matches }
-                .orEmpty()
+                .orEmpty(),
+            speedDials = speedDials
         )
     }.stateIn(
         viewModelScope,
@@ -113,7 +118,11 @@ class DialerViewModel(
         when (action) {
             is DialerAction.CallNumber -> {
                 viewModelScope.launch {
-                    when (val result = callLauncher.launchCall(action.number)) {
+                    when (val result = callLauncher.launchCall(
+                        action.number,
+                        confirmation = callConfirmation,
+                        trigger = action.trigger
+                    )) {
                         LaunchCallResult.NotAllowed -> _events.send(DialerEvent.RequestDefaultDialer)
                         is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
                             SimPickerState(action.number, result.choices)
@@ -145,11 +154,12 @@ data class DialerState(
     /**
      * Favorite contacts aren't paged, the others are in [DialerViewModel.contacts]
      */
-    val favorites: List<CuteContact> = emptyList()
+    val favorites: List<CuteContact> = emptyList(),
+    val speedDials: Map<Int, String> = emptyMap()
 )
 
 sealed interface DialerAction {
-    data class CallNumber(val number: String) : DialerAction
+    data class CallNumber(val number: String, val trigger: CallTrigger = CallTrigger.EXPLICIT) : DialerAction
     data class PickSim(val sim: SimChoice) : DialerAction
     data object DismissSimPicker : DialerAction
 }

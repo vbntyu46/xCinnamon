@@ -54,6 +54,7 @@ object CuteIntents {
     const val SHORTCUT_MESSAGES = "messages"
     const val SHORTCUT_CONTACTS = "contacts"
     const val SHORTCUT_DIALPAD = "dialpad"
+    const val SHORTCUT_CONTACT_DETAILS = "contact details"
 }
 
 object DefaultTabOption {
@@ -61,6 +62,20 @@ object DefaultTabOption {
     const val CONTACTS = 1
     const val CALLS = 2
     const val DIALER = 3
+}
+
+object SwipeAction {
+    const val NONE = "NONE"
+    const val ARCHIVE = "ARCHIVE"
+    const val DELETE = "DELETE"
+    const val PIN = "PIN"
+    const val MARK_AS_READ = "MARK_AS_READ"
+    const val BLOCK = "BLOCK"
+    const val CALL = "CALL"
+    const val MESSAGE = "MESSAGE"
+    const val EDIT = "EDIT"
+    const val FAVORITE = "FAVORITE"
+    const val COPY_NUMBER = "COPY_NUMBER"
 }
 
 /**

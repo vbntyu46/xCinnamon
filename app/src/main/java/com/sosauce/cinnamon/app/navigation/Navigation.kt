@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.widget.Toast
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -15,10 +17,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -26,16 +29,23 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.get
+import androidx.navigation3.runtime.metadata
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.datastore.rememberInitialScreenBlocking
 import com.sosauce.cinnamon.core.ui.ChatColor
+import com.sosauce.cinnamon.core.ui.components.dialogs.CallConfirmationDialog
 import com.sosauce.cinnamon.core.ui.components.dialogs.SimPickerDialog
+import com.sosauce.cinnamon.core.ui.components.searchbars.MainTabs
 import com.sosauce.cinnamon.core.ui.navBackTransition
 import com.sosauce.cinnamon.core.ui.navForwardTransition
 import com.sosauce.cinnamon.core.ui.navTabTransition
@@ -47,12 +57,15 @@ import com.sosauce.cinnamon.core.utils.rememberHazeState
 import com.sosauce.cinnamon.core.utils.tabToScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsEvent
+import com.sosauce.cinnamon.features.contacts.domain.CuteRawContact
+import com.sosauce.cinnamon.features.contacts.presentation.ContactsAction
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsEvent
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactDetailsViewModel
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsScreen
 import com.sosauce.cinnamon.features.contacts.presentation.ContactsViewModel
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactEvent
+import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.AccountPickerDialog
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactScreen
 import com.sosauce.cinnamon.features.contacts.presentation.editor.EditContactViewModel
 import com.sosauce.cinnamon.features.messaging.presentation.archived.ArchivedConversationsScreen
@@ -61,6 +74,8 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.Convers
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsEvents
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsScreen
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationDetailsViewModel
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsAction
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsEvent
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsScreen
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.ConversationsViewModel
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.about.AboutConversationScreen
@@ -88,6 +103,17 @@ import com.sosauce.nekobites.helpers.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+private data object TabIndex : NavMetadataKey<Int>
+
+private fun tabMetadata(screen: Screen) = metadata {
+    put(TabIndex, MainTabs.indexOfFirst { it::class == screen::class })
+}
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.tabTransition(): ContentTransform? {
+    val from = initialState.metadata[TabIndex] ?: return null
+    val to = targetState.metadata[TabIndex] ?: return null
+    return if (to < from) navBackTransition() else navForwardTransition()
+}
 
 @Composable
 fun Nav(
@@ -144,33 +170,16 @@ fun Nav(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator()
                 ),
-                transitionSpec = {
-                    if (initialState.isMainTab() && targetState.isMainTab()) {
-                        navTabTransition()
-                    } else {
-                        navForwardTransition()
-                    }
-                },
-                predictivePopTransitionSpec = {
-                    if (initialState.isMainTab() && targetState.isMainTab()) {
-                        navTabTransition()
-                    } else {
-                        navBackTransition()
-                    }
-                },
-                popTransitionSpec = {
-                    if (initialState.isMainTab() && targetState.isMainTab()) {
-                        navTabTransition()
-                    } else {
-                        navBackTransition()
-                    }
-                },
+                transitionSpec = { tabTransition() ?: navForwardTransition() },
+                predictivePopTransitionSpec = { tabTransition() ?: navBackTransition() },
+                popTransitionSpec = { tabTransition() ?: navBackTransition() },
                 entryProvider = entryProvider {
 
-                    entry<Screen.Contacts> {
+                    entry<Screen.Contacts>(metadata = ::tabMetadata) {
                         val viewModel = koinViewModel<ContactsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val contacts = viewModel.contacts.collectAsLazyPagingItems()
+                        var rawContactsToPick by remember { mutableStateOf<List<CuteRawContact>?>(null) }
 
                         ObserveAsEvents(viewModel.events) { event ->
                             when (event) {
@@ -181,7 +190,38 @@ fun Nav(
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 }
+
+                                is ContactsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                                is ContactsEvent.EditContact -> {
+                                    val onlyRawContact = event.rawContacts.singleOrNull()
+                                    if (onlyRawContact != null) {
+                                        backStack.navigate(Screen.ContactEditor(rawContactId = onlyRawContact.id))
+                                    } else {
+                                        rawContactsToPick = event.rawContacts
+                                    }
+                                }
                             }
+                        }
+
+                        rawContactsToPick?.let { rawContacts ->
+                            AccountPickerDialog(
+                                rawContacts = rawContacts,
+                                onDismissRequest = { rawContactsToPick = null },
+                                onPickRawContact = { rawContactId ->
+                                    rawContactsToPick = null
+                                    backStack.navigate(Screen.ContactEditor(rawContactId = rawContactId))
+                                }
+                            )
+                        }
+
+                        CallConfirmationDialog(viewModel.callConfirmation)
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleContactsAction(ContactsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleContactsAction(ContactsAction.DismissSimPicker) }
+                            )
                         }
 
                         ContactsScreen(
@@ -228,9 +268,18 @@ fun Nav(
                                     name = event.name,
                                     blocked = event.blocked
                                 )
+
+                                is ContactDetailsEvent.SendToVoicemailError -> {
+                                    Toast.makeText(
+                                        context,
+                                        resources.getString(R.string.send_to_voicemail_error),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         }
 
+                        CallConfirmationDialog(viewModel.callConfirmation)
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -247,7 +296,7 @@ fun Nav(
                             onHandleContactDetailsAction = viewModel::handleContactDetailsAction
                         )
                     }
-                    entry<Screen.Calls> {
+                    entry<Screen.Calls>(metadata = ::tabMetadata) {
                         val viewModel = koinViewModel<CallLogsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val callLogs = viewModel.callLogs.collectAsLazyPagingItems()
@@ -265,6 +314,7 @@ fun Nav(
                             }
                         }
 
+                        CallConfirmationDialog(viewModel.callConfirmation)
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -296,11 +346,27 @@ fun Nav(
                         )
                     }
 
-                    entry<Screen.Conversations> {
+                    entry<Screen.Conversations>(metadata = ::tabMetadata) {
 
                         val viewModel = koinViewModel<ConversationsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
                         val conversations = viewModel.conversations.collectAsLazyPagingItems()
+
+                        ObserveAsEvents(viewModel.events) { event ->
+                            when (event) {
+                                is ConversationsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                            }
+                        }
+
+                        CallConfirmationDialog(viewModel.callConfirmation)
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleThreadsAction(ConversationsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleThreadsAction(ConversationsAction.DismissSimPicker) }
+                            )
+                        }
 
                         ConversationsScreen(
                             state = state,
@@ -348,6 +414,7 @@ fun Nav(
 
                         // the theme picks it up only while this thread is on top, see ChatColor
                         SideEffect { ChatColor.register(key.threadId, state.settings.color) }
+                        CallConfirmationDialog(viewModel.callConfirmation)
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -384,7 +451,7 @@ fun Nav(
                         )
                     }
 
-                    entry<Screen.Dialer> { key ->
+                    entry<Screen.Dialer>(metadata = ::tabMetadata) { key ->
                         val viewModel = koinViewModel<DialerViewModel>(
                             parameters = { parametersOf(key.prefilledNumber) }
                         )
@@ -397,6 +464,7 @@ fun Nav(
                             }
                         }
 
+                        CallConfirmationDialog(viewModel.callConfirmation)
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -448,6 +516,7 @@ fun Nav(
                             }
                         }
 
+                        CallConfirmationDialog(viewModel.callConfirmation)
                         val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
                         simPicker?.let { picker ->
                             SimPickerDialog(
@@ -495,6 +564,22 @@ fun Nav(
                         val viewModel = koinViewModel<ArchivedConversationsViewModel>()
                         val state by viewModel.state.collectAsStateWithLifecycle()
 
+                        ObserveAsEvents(viewModel.events) { event ->
+                            when (event) {
+                                is ConversationsEvent.RequestDefaultDialer -> requestDefaultDialer()
+                            }
+                        }
+
+                        CallConfirmationDialog(viewModel.callConfirmation)
+                        val simPicker by viewModel.simPicker.collectAsStateWithLifecycle()
+                        simPicker?.let { picker ->
+                            SimPickerDialog(
+                                state = picker,
+                                onPickSim = { viewModel.handleThreadsAction(ConversationsAction.PickSim(it)) },
+                                onDismissRequest = { viewModel.handleThreadsAction(ConversationsAction.DismissSimPicker) }
+                            )
+                        }
+
                         ArchivedConversationsScreen(
                             state = state,
                             textFieldState = viewModel.textFieldState,
@@ -534,6 +619,13 @@ fun Nav(
                                 }
 
                                 is EditContactEvent.Success -> backStack.navigateBack()
+                                is EditContactEvent.GroupError -> {
+                                    Toast.makeText(
+                                        context,
+                                        resources.getString(R.string.label_error),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             }
                         }
 

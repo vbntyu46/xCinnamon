@@ -272,37 +272,50 @@ fun AboutConversationScreen(
                                 }
                                 Spacer(Modifier.height(25.dp))
                             }
-                            val dangerActions = buildList {
+                            val moreActions = buildList {
+                                add(
+                                    Action(
+                                        text = R.string.notifications,
+                                        icon = R.drawable.notification_settings,
+                                        onClick = {
+                                            onHandleConversationActions(
+                                                ConversationActions.OpenNotificationSettings(name)
+                                            )
+                                        }
+                                    )
+                                )
                                 if (soloParticipant != null) {
                                     add(
-                                        DangerAction(
+                                        Action(
                                             text = if (soloParticipant.isBlocked) R.string.unblock else R.string.block,
                                             icon = R.drawable.block,
+                                            isDestructive = true,
                                             onClick = { showBlockDialog = true }
                                         )
                                     )
                                 }
                                 add(
-                                    DangerAction(
+                                    Action(
                                         text = R.string.delete_conversation,
                                         icon = R.drawable.delete,
+                                        isDestructive = true,
                                         onClick = { showDeleteDialog = true }
                                     )
                                 )
                             }
-                            dangerActions.fastForEachIndexed { index, action ->
+                            moreActions.fastForEachIndexed { index, action ->
                                 CuteListItem(
                                     onClick = action.onClick,
                                     shape = CuteListItemDefaults.getItemShape(
                                         index,
-                                        dangerActions.size
+                                        moreActions.count()
                                     ),
                                     backgroundColor = styleColors().surfaceContainer,
                                     leadingContent = {
                                         Icon(
                                             painter = painterResource(action.icon),
                                             contentDescription = null,
-                                            tint = styleColors().error,
+                                            tint = if (action.isDestructive) styleColors().error else styleColors().onSurface,
                                             modifier = Modifier.padding(start = 10.dp)
                                         )
                                     }
@@ -310,7 +323,7 @@ fun AboutConversationScreen(
                                     Text(
                                         text = stringResource(action.text),
                                         style = MaterialTheme.typography.bodyLargeEmphasized,
-                                        color = styleColors().error
+                                        color = if (action.isDestructive) styleColors().error else styleColors().onSurface
                                     )
                                 }
                             }
@@ -422,8 +435,9 @@ private data class QuickAction(
     val onClick: () -> Unit
 )
 
-private data class DangerAction(
+private data class Action(
     @StringRes val text: Int,
     @DrawableRes val icon: Int,
+    val isDestructive: Boolean = false,
     val onClick: () -> Unit
 )

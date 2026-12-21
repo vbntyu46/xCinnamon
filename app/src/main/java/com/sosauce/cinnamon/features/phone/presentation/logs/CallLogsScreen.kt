@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,12 +18,17 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -36,6 +42,8 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.ui.style.styleError
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
+import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.datastore.rememberSortLogsAscending
 import com.sosauce.cinnamon.core.ui.components.NoResult
@@ -44,6 +52,7 @@ import com.sosauce.cinnamon.core.ui.components.SelectedBarActions
 import com.sosauce.cinnamon.core.ui.components.SelectedBarSurface
 import com.sosauce.cinnamon.core.ui.components.dialogs.ConfirmCallDialog
 import com.sosauce.cinnamon.core.ui.components.dialogs.PendingCall
+import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.ui.glass.GlassMenuItem
 import com.sosauce.cinnamon.core.ui.glass.GlassPillButton
@@ -56,6 +65,7 @@ import com.sosauce.cinnamon.core.utils.LazyListKeys
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.phone.domain.CallPresentation
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.CuteCallLog
 import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.sweetselect.rememberSweetSelectState
@@ -82,13 +92,15 @@ fun SharedTransitionScope.CallLogsScreen(
     var confirmBeforeCall by rememberConfirmBeforeCall()
     var pendingCall by remember { mutableStateOf<PendingCall?>(null) }
     val listState = rememberLazyListState()
+    val swipeRight by rememberCallLogSwipeRight()
+    val swipeLeft by rememberCallLogSwipeLeft()
 
     // every call started from here goes through the confirmation, unless it was turned off
-    val placeCall: (CuteCallLog) -> Unit = { log ->
+    val placeCall: (CuteCallLog, CallTrigger) -> Unit = { log, trigger ->
         if (confirmBeforeCall) {
             pendingCall = PendingCall(log.number, log.displayName)
         } else {
-            onHandleCallLogsActions(CallLogsAction.CallNumber(log.number))
+            onHandleCallLogsActions(CallLogsAction.CallNumber(log.number, trigger))
         }
     }
 
@@ -113,15 +125,24 @@ fun SharedTransitionScope.CallLogsScreen(
             onDismissRequest = { pendingCall = null },
             onConfirm = {
                 pendingCall = null
-                onHandleCallLogsActions(CallLogsAction.CallNumber(call.number))
+                onHandleCallLogsActions(CallLogsAction.CallNumber(call.number, CallTrigger.EXPLICIT))
             }
         )
     }
     val scrollBehavior = rememberMainTopBarScrollBehavior()
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
+    val pullToRefreshState = rememberPullToRefreshState()
+    var isRefreshing by remember { mutableStateOf(false) }
+    val refreshState by remember(callLogs) { derivedStateOf { callLogs.loadState.refresh } }
 
     LaunchedEffect(isDefaultDialer) {
         onHandleCallLogsActions(CallLogsAction.DefaultDialerChanged(isDefaultDialer))
+    }
+
+    LaunchedEffect(refreshState) {
+        if (isRefreshing && refreshState !is LoadState.Loading) {
+            isRefreshing = false
+        }
     }
 
     val filterOptions = callLogFilters.map { (filter, text) ->
@@ -198,36 +219,53 @@ fun SharedTransitionScope.CallLogsScreen(
             LoadingBox(
                 isLoading = state.isLoading
             ) {
-                LazyColumn(
-                    state = listState,
-                    contentPadding = paddingValues,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                ) {
-                    item(LazyListKeys.VOICEMAIL) {
-                        GlassPillButton(
-                            text = stringResource(R.string.voicemail),
-                            icon = R.drawable.voicemail,
-                            onClick = { onNavigate(Screen.Voicemail) },
-                            modifier = Modifier
-                                .selfAlignHorizontally()
+                PullToRefreshBox(
+                    modifier = Modifier.fillMaxSize(),
+                    isRefreshing = isRefreshing,
+                    state = pullToRefreshState,
+                    indicator = {
+                        PullToRefreshDefaults.LoadingIndicator(
+                            state = pullToRefreshState,
+                            isRefreshing = isRefreshing,
+                            modifier = Modifier.align(Alignment.TopCenter)
                         )
-                        Spacer(Modifier.height(10.dp))
+                    },
+                    onRefresh = {
+                        isRefreshing = true
+                        callLogs.refresh()
                     }
-
-                    if (callLogs.itemCount == 0 && callLogs.loadState.refresh is LoadState.NotLoading && !state.isLoading) {
-                        item(LazyListKeys.EMPTY_STATE) {
-                            if (state.isSearching) {
-                                NoResult()
-                            } else {
-                                NoXFound(
-                                    headlineText = R.string.no_calls_found,
-                                    bodyText = R.string.no_calls_found_desc,
-                                    icon = R.drawable.call_log
-                                )
-                            }
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = paddingValues,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    ) {
+                        item(LazyListKeys.VOICEMAIL) {
+                            GlassPillButton(
+                                text = stringResource(R.string.voicemail),
+                                icon = R.drawable.voicemail,
+                                onClick = { onNavigate(Screen.Voicemail) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .selfAlignHorizontally()
+                            )
+                            Spacer(Modifier.height(10.dp))
                         }
+
+                        if (callLogs.itemCount == 0 && callLogs.loadState.refresh is LoadState.NotLoading && !state.isLoading) {
+                            item(LazyListKeys.EMPTY_STATE) {
+                                if (state.isSearching) {
+                                    NoResult()
+                                } else {
+                                    NoXFound(
+                                        headlineText = R.string.no_calls_found,
+                                        bodyText = R.string.no_calls_found_desc,
+                                        icon = R.drawable.call_log
+                                    )
+                                }
+                            }
                     } else {
                         items(
                             count = callLogs.itemCount,
@@ -242,6 +280,7 @@ fun SharedTransitionScope.CallLogsScreen(
                                             color = styleColors().primary
                                         ),
                                         modifier = Modifier
+                                            .animateItem()
                                             .padding(horizontal = 20.dp, vertical = 10.dp)
                                     )
                                 }
@@ -251,12 +290,13 @@ fun SharedTransitionScope.CallLogsScreen(
                                     val isSelected by sweetSelectState.isSelectedAsState(callLog)
                                     CallLogItem(
                                         modifier = Modifier.animateItem(
-            fadeInSpec = tween(160),
-            placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
-            fadeOutSpec = tween(160)
-        ),
+                                            fadeInSpec = tween(160),
+                                            placementSpec = spring<IntOffset>(stiffness = Spring.StiffnessMediumLow),
+                                            fadeOutSpec = tween(160)
+                                        ),
                                         callLog = callLog,
                                         isSelected = isSelected,
+                                        isInSelectionMode = sweetSelectState.isInSelectionMode,
                                         numberOfAppearance = item.count,
                                         onCallLogsAction = onHandleCallLogsActions,
                                         onNavigate = onNavigate,
@@ -268,12 +308,14 @@ fun SharedTransitionScope.CallLogsScreen(
                                                 sweetSelectState.toggle(callLog)
                                             } else {
                                                 if (callLog.presentation == CallPresentation.ALLOWED) {
-                                                    placeCall(callLog)
+                                                    placeCall(callLog, CallTrigger.IMPLICIT)
                                                 }
                                             }
                                         },
-                                        onPlaceCall = { placeCall(callLog) },
-                                        onLongClick = { sweetSelectState.toggle(callLog) }
+                                        onPlaceCall = { placeCall(callLog, CallTrigger.EXPLICIT) },
+                                        onLongClick = { sweetSelectState.toggle(callLog) },
+                                        swipeRight = swipeRight,
+                                        swipeLeft = swipeLeft
                                     )
                                 }
 
@@ -281,8 +323,11 @@ fun SharedTransitionScope.CallLogsScreen(
                             }
                         }
                     }
+
+                    pagingLoadStates(callLogs)
                 }
             }
         }
     }
+}
 }

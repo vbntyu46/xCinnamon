@@ -89,7 +89,7 @@ private fun SettingsPrivacyContent(
             SettingsPicker(
                 title = stringResource(R.string.lock_after)
             ) {
-                items(timeouts, key = { it.millis }) { option ->
+                items(timeouts, key = { it.millis }, contentType = { "timeout" }) { option ->
                     val containerColor = styleColors().surfaceContainerHighest
                     SelectableTile(
                         selected = state.timeoutMillis == option.millis,

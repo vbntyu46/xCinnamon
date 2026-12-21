@@ -12,8 +12,10 @@ data class CallInfo(
     val numberPresentation: Int,
     val contactName: String?,
     val contactPhotoUri: Uri?,
+    val carrierName: String?,
     // Call lifecycle
     val state: CallState,
+    val creationTimeMillis: Long,
     val connectTimeMillis: Long?,
     val capabilities: CallCapabilities,
     // Call metadata

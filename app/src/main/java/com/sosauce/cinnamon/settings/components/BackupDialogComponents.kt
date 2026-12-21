@@ -215,7 +215,8 @@ fun <T> BackupDialog(
             else -> {
                 items(
                     items = entries,
-                    key = { itemId(it) }
+                    key = { itemId(it) },
+                    contentType = { "backup_entry" }
                 ) { entry ->
                     val id = itemId(entry)
                     SelectableRow(
@@ -321,7 +322,8 @@ fun <T, K : Any> ImportDialog(
 
             items(
                 items = preview,
-                key = { itemKey(it) }
+                key = { itemKey(it) },
+                contentType = { "backup_entry" }
             ) { entry ->
                 val key = itemKey(entry)
                 SelectableRow(

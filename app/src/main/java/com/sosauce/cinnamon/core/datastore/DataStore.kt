@@ -19,6 +19,8 @@ import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.core.utils.DefaultTabOption
 import com.sosauce.cinnamon.core.utils.MmsSize
+import com.sosauce.cinnamon.core.utils.SwipeAction
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -46,6 +48,7 @@ data object PreferencesKeys {
     val ENABLE_DELIVERY_REPORTS = booleanPreferencesKey("ENABLE_DELIVERY_REPORTS")
     val DEFAULT_TAB = intPreferencesKey("DEFAULT_TAB")
 
+    val CALL_CONFIRMATION_MODE = stringPreferencesKey("call_confirmation_mode")
     val GROUP_SUBSEQUENT_CALLS = booleanPreferencesKey("GROUP_SUBSEQUENT_CALLS")
     val SORT_CONVERSATIONS_ASCENDING = booleanPreferencesKey("SORT_CONVERSATIONS_ASCENDING")
     val SORT_CONTACTS_ASCENDING = booleanPreferencesKey("SORT_CONTACTS_ASCENDING")
@@ -58,12 +61,20 @@ data object PreferencesKeys {
      */
     val CONFIRM_BEFORE_CALL = booleanPreferencesKey("CONFIRM_BEFORE_CALL")
     val INCOMING_CALL_FULLSCREEN = booleanPreferencesKey("INCOMING_CALL_FULLSCREEN")
+    val SWIPE_TO_RESPOND = booleanPreferencesKey("SWIPE_TO_RESPOND")
     val PROXIMITY_SENSOR_IN_CALL = booleanPreferencesKey("PROXIMITY_SENSOR_IN_CALL")
     val ENABLE_PINCH_TO_ZOOM = booleanPreferencesKey("ENABLE_PINCH_TO_ZOOM")
     val CHAT_ZOOM_SCALE = floatPreferencesKey("CHAT_ZOOM_SCALE")
     val LAST_CRASH_LOG = stringPreferencesKey("LAST_CRASH_LOG")
     val SEARCH_MESSAGE_CONTENT = booleanPreferencesKey("SEARCH_MESSAGE_CONTENT")
     val SETUP_COMPLETED = booleanPreferencesKey("SETUP_COMPLETED")
+    val SPEED_DIALS = stringSetPreferencesKey("speed_dials")
+    val CONVERSATION_SWIPE_RIGHT = stringPreferencesKey("CONVERSATION_SWIPE_RIGHT")
+    val CONVERSATION_SWIPE_LEFT = stringPreferencesKey("CONVERSATION_SWIPE_LEFT")
+    val CONTACT_SWIPE_RIGHT = stringPreferencesKey("CONTACT_SWIPE_RIGHT")
+    val CONTACT_SWIPE_LEFT = stringPreferencesKey("CONTACT_SWIPE_LEFT")
+    val CALL_LOG_SWIPE_RIGHT = stringPreferencesKey("CALL_LOG_SWIPE_RIGHT")
+    val CALL_LOG_SWIPE_LEFT = stringPreferencesKey("CALL_LOG_SWIPE_LEFT")
 
     // App lock, only written through AppLockManager
     val APP_LOCK_ENABLED = booleanPreferencesKey("APP_LOCK_ENABLED")
@@ -135,6 +146,10 @@ fun rememberSendLongAsMms() = rememberPreference(PreferencesKeys.SEND_LONG_AS_MM
 
 
 @Composable
+fun rememberCallConfirmationMode() =
+    rememberPreference(PreferencesKeys.CALL_CONFIRMATION_MODE, CallConfirmationMode.OFF.key)
+
+@Composable
 fun rememberGroupSubsequentCalls() =
     rememberPreference(PreferencesKeys.GROUP_SUBSEQUENT_CALLS, false)
 
@@ -160,6 +175,10 @@ fun rememberIncomingCallFullscreen() =
     rememberPreference(PreferencesKeys.INCOMING_CALL_FULLSCREEN, true)
 
 @Composable
+fun rememberSwipeToRespond() =
+    rememberPreference(PreferencesKeys.SWIPE_TO_RESPOND, false)
+
+@Composable
 fun rememberProximitySensorInCall() =
     rememberPreference(PreferencesKeys.PROXIMITY_SENSOR_IN_CALL, true)
 
@@ -172,6 +191,30 @@ fun rememberEnablePinchToZoom() = rememberPreference(PreferencesKeys.ENABLE_PINC
 @Composable
 fun rememberSearchMessageContent() =
     rememberPreference(PreferencesKeys.SEARCH_MESSAGE_CONTENT, true)
+
+@Composable
+fun rememberConversationSwipeRight() =
+    rememberPreference(PreferencesKeys.CONVERSATION_SWIPE_RIGHT, SwipeAction.ARCHIVE)
+
+@Composable
+fun rememberConversationSwipeLeft() =
+    rememberPreference(PreferencesKeys.CONVERSATION_SWIPE_LEFT, SwipeAction.DELETE)
+
+@Composable
+fun rememberContactSwipeRight() =
+    rememberPreference(PreferencesKeys.CONTACT_SWIPE_RIGHT, SwipeAction.EDIT)
+
+@Composable
+fun rememberContactSwipeLeft() =
+    rememberPreference(PreferencesKeys.CONTACT_SWIPE_LEFT, SwipeAction.DELETE)
+
+@Composable
+fun rememberCallLogSwipeRight() =
+    rememberPreference(PreferencesKeys.CALL_LOG_SWIPE_RIGHT, SwipeAction.NONE)
+
+@Composable
+fun rememberCallLogSwipeLeft() =
+    rememberPreference(PreferencesKeys.CALL_LOG_SWIPE_LEFT, SwipeAction.DELETE)
 
 @Composable
 fun rememberInitialScreen() = rememberPreference(DEFAULT_TAB, DefaultTabOption.MESSAGES)

@@ -21,6 +21,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.sosauce.cinnamon.core.MediaManager
+import com.sosauce.cinnamon.core.repository.SimsRepository
 import com.sosauce.cinnamon.core.telephony.message.CuteTelephonyManager
 import com.sosauce.cinnamon.core.telephony.message.MessageNotificationManager
 import com.sosauce.cinnamon.core.utils.isShortCode
@@ -46,6 +47,8 @@ import com.sosauce.cinnamon.features.messaging.domain.ConversationSettings
 import com.sosauce.cinnamon.features.messaging.domain.CuteMessage
 import com.sosauce.cinnamon.features.messaging.domain.Participant
 import com.sosauce.cinnamon.features.messaging.domain.listKey
+import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +85,8 @@ class ConversationDetailsViewModel(
     private val scheduledMessagesDao: ScheduledMessagesDao,
     private val scheduledMessageManager: ScheduledMessageManager,
     private val messageNotificationManager: MessageNotificationManager,
-    private val mediaManager: MediaManager
+    private val mediaManager: MediaManager,
+    private val simsRepository: SimsRepository
 ) : AndroidViewModel(application) {
 
 
@@ -227,7 +231,8 @@ class ConversationDetailsViewModel(
     private val _state = MutableStateFlow(
         ConversationDetailsState(
             isLoading = true,
-            threadId = threadId
+            threadId = threadId,
+            sims = if (simsRepository.hasMultipleSims()) simsRepository.simLookup() else emptyMap()
         )
     )
 
@@ -256,12 +261,16 @@ class ConversationDetailsViewModel(
     private val _events = Channel<ConversationDetailsEvents>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
 
     fun deleteConversation() =
-        viewModelScope.launch(Dispatchers.IO) { messagesRepository.deleteConversation(threadId) }
+        viewModelScope.launch(Dispatchers.IO) {
+            messagesRepository.deleteConversation(threadId)
+            messageNotificationManager.forgetConversations(listOf(threadId))
+        }
 
     fun handleConversationSettingsActions(action: ConversationSettingActions) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -296,8 +305,25 @@ class ConversationDetailsViewModel(
                 }
             }
 
+            is ConversationActions.RetryMessage -> {
+                viewModelScope.launch {
+                    val sent = cuteTelephonyManager.retryMessage(
+                        message = action.message,
+                        addresses = state.value.participants.fastMap { it.rawNumber }
+                    )
+                    if (!sent) {
+                        _events.send(ConversationDetailsEvents.RequestDefaultSmsApp)
+                    }
+                }
+            }
+
             is ConversationActions.ClearThreadNotifications -> messageNotificationManager.clearThreadNotifications(
                 threadId
+            )
+
+            is ConversationActions.OpenNotificationSettings -> messageNotificationManager.openNotificationSettings(
+                threadId,
+                action.conversationName
             )
 
             is ConversationActions.ToggleBlock -> {
@@ -362,7 +388,7 @@ class ConversationDetailsViewModel(
 
             is ConversationActions.CallNumber -> viewModelScope.launch {
                 val result = callLauncher.launchCall(
-                    action.number
+                    action.number, confirmation = callConfirmation
                 )
                 if (result == LaunchCallResult.NotAllowed) {
                     _events.send(ConversationDetailsEvents.RequestDefaultDialer)
@@ -430,7 +456,8 @@ data class ConversationDetailsState(
     val settings: ConversationSettings = ConversationSettings(),
     val scheduledMessages: List<CuteMessage> = emptyList(),
     val search: ConversationSearchState = ConversationSearchState(),
-    val isShortCode: Boolean = false
+    val isShortCode: Boolean = false,
+    val sims: Map<Int, CuteSimCard> = emptyMap()
 )
 
 @Stable
@@ -462,6 +489,7 @@ data class SearchMatch(
 sealed interface ConversationActions {
     data object MarkAsRead : ConversationActions
     data object ClearThreadNotifications : ConversationActions
+    data class OpenNotificationSettings(val conversationName: String) : ConversationActions
     data class SendMessage(
         val addresses: List<String>,
         val message: String,
@@ -470,6 +498,10 @@ sealed interface ConversationActions {
 
     data class ScheduleMessage(
         val scheduledMessageEntity: ScheduledMessageEntity
+    ) : ConversationActions
+
+    data class RetryMessage(
+        val message: CuteMessage
     ) : ConversationActions
 
     data class DownloadMmsImage(val image: Uri) : ConversationActions

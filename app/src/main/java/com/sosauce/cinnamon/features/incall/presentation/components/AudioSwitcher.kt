@@ -43,7 +43,8 @@ import com.sosauce.cinnamon.core.ui.style.styleColors
 fun AudioSwitcher(
     onCallAction: (CallAction) -> Unit,
     routes: List<AudioRoute>,
-    currentRoute: AudioRoute
+    currentRoute: AudioRoute,
+    onDismiss: () -> Unit
 ) {
     val colors = styleColors()
 
@@ -67,7 +68,10 @@ fun AudioSwitcher(
             )
 
             Surface(
-                onClick = { onCallAction(CallAction.SwitchAudioTarget(route)) },
+                onClick = {
+                    onCallAction(CallAction.SwitchAudioTarget(route))
+                    onDismiss()
+                },
                 shape = miuixGroupedShape(isFirst = index == 0, isLast = index == routes.lastIndex),
                 color = container,
                 modifier = Modifier.fillMaxWidth()

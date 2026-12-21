@@ -5,10 +5,13 @@ package com.sosauce.cinnamon.features.contacts.data.repository
 import android.content.ContentProviderOperation
 import android.content.ContentUris
 import android.content.Context
+import android.database.Cursor
 import android.net.Uri
 import android.provider.BlockedNumberContract
 import android.provider.BlockedNumberContract.BlockedNumbers
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Email
+import android.provider.ContactsContract.PhoneLookup
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
@@ -26,9 +29,13 @@ import com.sosauce.cinnamon.core.utils.blockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.isNumberBlocked
 import com.sosauce.cinnamon.core.utils.unblockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.observe
+import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.contacts.data.model.ContactsPage
 import com.sosauce.cinnamon.features.contacts.data.model.CuteContactEntity
 import com.sosauce.cinnamon.features.contacts.data.model.toDomain
+import com.sosauce.cinnamon.features.contacts.domain.BlockedContact
+import com.sosauce.cinnamon.features.contacts.domain.BlockedEntries
+import com.sosauce.cinnamon.features.contacts.domain.ContactAccount
 import com.sosauce.cinnamon.features.contacts.domain.ContactAddress
 import com.sosauce.cinnamon.features.contacts.domain.ContactEmail
 import com.sosauce.cinnamon.features.contacts.domain.ContactEvent
@@ -45,6 +52,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
 class ContactsRepository(
@@ -92,6 +100,82 @@ class ContactsRepository(
             }
             .flowOn(Dispatchers.IO)
 
+    fun fetchLatestBlocked() =
+        merge(
+            context.contentResolver.observe(BlockedNumbers.CONTENT_URI),
+            context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)
+        )
+            .mapLatest { fetchBlocked() }
+            .flowOn(Dispatchers.IO)
+
+    suspend fun unblock(values: List<String>) = withContext(Dispatchers.IO) {
+        values.fastForEach { context.unblock(it) }
+    }
+
+    private fun fetchBlocked(): BlockedEntries {
+        val blockedValues = context.contentResolver.query(
+            BlockedNumbers.CONTENT_URI,
+            arrayOf(BlockedNumbers.COLUMN_ORIGINAL_NUMBER),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getString(cursor.getColumnIndexOrThrow(BlockedNumbers.COLUMN_ORIGINAL_NUMBER))) }
+        }.orEmpty()
+
+        val contacts = linkedMapOf<Long, BlockedContact>()
+        val others = mutableListOf<String>()
+        blockedValues.fastForEach { value ->
+            val contact = findBlockedContact(value)
+            if (contact == null) {
+                others += value
+            } else {
+                val existing = contacts[contact.id]
+                contacts[contact.id] = existing?.copy(blockedValues = existing.blockedValues + value) ?: contact
+            }
+        }
+        return BlockedEntries(
+            contacts = contacts.values.sortedBy { it.displayName.lowercase() },
+            others = others
+        )
+    }
+
+    private fun findBlockedContact(value: String): BlockedContact? {
+        val [lookupUri, projection] = if ('@' in value) {
+            Email.CONTENT_LOOKUP_URI to arrayOf(
+                Email.CONTACT_ID,
+                Email.DISPLAY_NAME_PRIMARY,
+                Email.PHOTO_THUMBNAIL_URI
+            )
+        } else {
+            PhoneLookup.CONTENT_FILTER_URI to arrayOf(
+                PhoneLookup.CONTACT_ID,
+                PhoneLookup.DISPLAY_NAME,
+                PhoneLookup.PHOTO_THUMBNAIL_URI
+            )
+        }
+
+        return try {
+            context.contentResolver.query(
+                Uri.withAppendedPath(lookupUri, Uri.encode(value)),
+                projection,
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                BlockedContact(
+                    id = cursor.getLong(0),
+                    displayName = cursor.getString(1).orEmpty(),
+                    thumbnail = cursor.getString(2)?.toUri(),
+                    blockedValues = listOf(value)
+                )
+            }
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
     fun observeContactChanges() =
         context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)
 
@@ -119,6 +203,74 @@ class ContactsRepository(
             false
         }
     }
+    suspend fun setSendToVoicemail(
+        contactId: Long,
+        enabled: Boolean
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            context.contentResolver.update(
+                ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId),
+                contentValuesOf(ContactsContract.Contacts.SEND_TO_VOICEMAIL to if (enabled) 1 else 0),
+                null,
+                null
+            ) > 0
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun appendContactNote(
+        contactId: Long,
+        text: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        try {
+            val existingNote = resolver.query(
+                ContactsContract.Data.CONTENT_URI,
+                arrayOf(ContactsContract.Data._ID, ContactsContract.CommonDataKinds.Note.NOTE),
+                "${ContactsContract.Data.CONTACT_ID} = ? AND ${ContactsContract.Data.MIMETYPE} = ?",
+                arrayOf(contactId.toString(), ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE),
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(0) to cursor.getString(1).orEmpty() else null
+            }
+
+            if (existingNote != null) {
+                val [dataId, note] = existingNote
+                return@withContext resolver.update(
+                    ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId),
+                    contentValuesOf(
+                        ContactsContract.CommonDataKinds.Note.NOTE to if (note.isBlank()) text else "$note\n$text"
+                    ),
+                    null,
+                    null
+                ) > 0
+            }
+
+            val rawContactId = resolver.query(
+                ContactsContract.RawContacts.CONTENT_URI,
+                arrayOf(ContactsContract.RawContacts._ID),
+                "${ContactsContract.RawContacts.CONTACT_ID} = ? AND ${ContactsContract.RawContacts.DELETED} = 0",
+                arrayOf(contactId.toString()),
+                null
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+                ?: return@withContext false
+
+            resolver.insert(
+                ContactsContract.Data.CONTENT_URI,
+                contentValuesOf(
+                    ContactsContract.Data.RAW_CONTACT_ID to rawContactId,
+                    ContactsContract.Data.MIMETYPE to ContactsContract.CommonDataKinds.Note.CONTENT_ITEM_TYPE,
+                    ContactsContract.CommonDataKinds.Note.NOTE to text
+                )
+            ) != null
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
     private suspend fun getRingtoneName(ringtoneUri: Uri): String? = withContext(Dispatchers.IO) {
         runCatching {
 
@@ -163,14 +315,35 @@ class ContactsRepository(
         val rows = mutableListOf<CuteContactEntity>()
         var totalCount = 0
 
-        context.contentResolver.query(
+        val direction = if (ascending) "ASC" else "DESC"
+        // The provider throws unless the index parameter comes with its own sort key.
+        val cursor = try {
+            context.contentResolver.query(
+                ContactsContract.Contacts.CONTENT_URI.buildUpon()
+                    .appendQueryParameter(
+                        ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX,
+                        "true"
+                    )
+                    .build(),
+                CONTACT_PROJECTION,
+                extraSelection,
+                null,
+                "${ContactsContract.Contacts.SORT_KEY_PRIMARY} $direction"
+            )
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            null
+        } ?: context.contentResolver.query(
             ContactsContract.Contacts.CONTENT_URI,
             CONTACT_PROJECTION,
             extraSelection,
             null,
-            "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED ${if (ascending) "ASC" else "DESC"}"
-        )?.use { cursor ->
+            "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE LOCALIZED $direction"
+        )
+
+        cursor?.use { cursor ->
             totalCount = cursor.count
+            val index = AddressBookIndex.parse(cursor)
 
             val idCol = cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID)
             val nameCol =
@@ -191,7 +364,8 @@ class ContactsRepository(
                             thumbnail = cursor.getString(photoCol),
                             photo = cursor.getString(hqPhotoCol),
                             accountName = deviceAccountName,
-                            phoneNumbers = emptyList()
+                            phoneNumbers = emptyList(),
+                            groupTitle = index?.titleAt(cursor.position)
                         )
                     )
                 } while (rows.size < limit && cursor.moveToNext())
@@ -530,7 +704,8 @@ class ContactsRepository(
                 ContactsContract.Data.DATA3,
                 ContactsContract.Data.IS_PRIMARY,
                 ContactsContract.Data.PHOTO_URI,
-                ContactsContract.Data.CUSTOM_RINGTONE
+                ContactsContract.Data.CUSTOM_RINGTONE,
+                ContactsContract.Data.SEND_TO_VOICEMAIL
             ),
             "${ContactsContract.Data.CONTACT_ID} = ?",
             arrayOf(contactId.toString()),
@@ -551,6 +726,8 @@ class ContactsRepository(
                 cursor.getColumnIndexOrThrow(ContactsContract.Data.PHOTO_URI)
             val ringtoneColumn =
                 cursor.getColumnIndexOrThrow(ContactsContract.Data.CUSTOM_RINGTONE)
+            val voicemailColumn =
+                cursor.getColumnIndexOrThrow(ContactsContract.Data.SEND_TO_VOICEMAIL)
 
 
             while (cursor.moveToNext()) {
@@ -564,6 +741,7 @@ class ContactsRepository(
                     builder.setPhoto(photo)
                     builder.setRingtone(ringtone)
                     builder.setRingtoneName(ringtoneName)
+                    builder.setSendToVoicemail(cursor.getInt(voicemailColumn) == 1)
                 }
 
                 val mime = cursor.getString(mimeColumn)
@@ -849,6 +1027,7 @@ class ContactsRepository(
 
     suspend fun createOrEditContact(
         rawContact: RawContactEdit,
+        account: ContactAccount = ContactAccount(null, null)
     ): Boolean = withContext(Dispatchers.IO) {
 
         val rawId = rawContact.rawContactId
@@ -863,7 +1042,16 @@ class ContactsRepository(
 
                 val rawContactBuilder =
                     ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                        .withValues(contentValuesOf())
+                        .withValues(
+                            if (account.name == null) {
+                                contentValuesOf()
+                            } else {
+                                contentValuesOf(
+                                    ContactsContract.RawContacts.ACCOUNT_NAME to account.name,
+                                    ContactsContract.RawContacts.ACCOUNT_TYPE to account.type
+                                )
+                            }
+                        )
 
                 operations.add(rawContactBuilder.build())
 
@@ -1417,5 +1605,34 @@ class ContactsRepository(
             ContactsContract.Contacts.PHOTO_URI,
             ContactsContract.Contacts.STARRED
         )
+    }
+}
+
+private class AddressBookIndex(
+    private val titles: Array<String>,
+    private val counts: IntArray
+) {
+    fun titleAt(position: Int): String? {
+        if (position < 0) return null
+        var end = 0
+        for (i in counts.indices) {
+            end += counts[i]
+            if (position < end) return titles[i]
+        }
+        return null
+    }
+
+    companion object {
+        fun parse(cursor: Cursor): AddressBookIndex? {
+            val extras = cursor.extras ?: return null
+            val titles = extras.getStringArray(
+                ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX_TITLES
+            ) ?: return null
+            val counts = extras.getIntArray(
+                ContactsContract.Contacts.EXTRA_ADDRESS_BOOK_INDEX_COUNTS
+            ) ?: return null
+            if (titles.size != counts.size || counts.sum() != cursor.count) return null
+            return AddressBookIndex(titles, counts)
+        }
     }
 }

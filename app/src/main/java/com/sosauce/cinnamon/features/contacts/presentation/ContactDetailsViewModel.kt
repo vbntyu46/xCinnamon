@@ -12,10 +12,13 @@ import com.sosauce.cinnamon.features.incall.LaunchCallResult
 import com.sosauce.cinnamon.core.utils.BlockResult
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsDao
 import com.sosauce.cinnamon.features.contacts.data.local.contactSettings.ContactSettingsEntity
+import com.sosauce.cinnamon.features.contacts.data.repository.ContactGroupsRepository
 import com.sosauce.cinnamon.features.contacts.data.repository.ContactsRepository
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.contacts.domain.CuteContactDetails
 import com.sosauce.cinnamon.features.contacts.domain.CuteRawContact
+import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.SimChoice
 import com.sosauce.cinnamon.features.phone.domain.SimPickerState
 import kotlinx.coroutines.CancellationException
@@ -42,30 +45,40 @@ class ContactDetailsViewModel(
     private val contactId: Long,
     private val contactsRepository: ContactsRepository,
     private val contactSettingsDao: ContactSettingsDao,
-    private val callLauncher: CallLauncher
+    private val callLauncher: CallLauncher,
+    private val contactGroupsRepository: ContactGroupsRepository
 ) : AndroidViewModel(application) {
 
 
     private val _events = Channel<ContactDetailsEvent>()
     val events = _events.receiveAsFlow()
 
+    val callConfirmation = CallConfirmation()
     private val _simPicker = MutableStateFlow<SimPickerState?>(null)
     val simPicker = _simPicker.asStateFlow()
 
     private val details = contactsRepository.fetchLatestContactsDetails(contactId)
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
+    private val labels = combine(
+        contactGroupsRepository.observeGroups(),
+        contactGroupsRepository.observeMemberships(contactId)
+    ) { groups, memberships ->
+        groups.filter { it.id in memberships }.map { it.title }.distinct()
+    }
     private val _state = MutableStateFlow(ContactDetailsState())
     val state = combine(
         _state,
         contactsRepository.fetchContact(contactId),
         details,
-        contactSettingsDao.getContactSettings(contactId)
-    ) { currentState, contact, details, settings ->
+        contactSettingsDao.getContactSettings(contactId),
+        labels
+    ) { currentState, contact, details, settings, labels ->
         currentState.copy(
             isLoading = false,
             contact = contact,
             details = details,
-            settings = settings ?: ContactSettingsEntity(contactId = contactId)
+            settings = settings ?: ContactSettingsEntity(contactId = contactId),
+            labels = labels
         )
     }.stateIn(
         viewModelScope,
@@ -183,7 +196,11 @@ class ContactDetailsViewModel(
 
             is ContactDetailsAction.CallNumber -> {
                 viewModelScope.launch {
-                    when (val result = callLauncher.launchCall(action.number)) {
+                    when (val result = callLauncher.launchCall(
+                        action.number,
+                        confirmation = callConfirmation,
+                        trigger = action.trigger
+                    )) {
                         LaunchCallResult.NotAllowed -> _events.send(ContactDetailsEvent.RequestDefaultDialer)
                         is LaunchCallResult.NeedsSimSelection -> _simPicker.update {
                             SimPickerState(action.number, result.choices)
@@ -214,6 +231,14 @@ class ContactDetailsViewModel(
                 }
             }
 
+            is ContactDetailsAction.SetSendToVoicemail -> {
+                viewModelScope.launch {
+                    if (!contactsRepository.setSendToVoicemail(contactId, action.enabled)) {
+                        _events.send(ContactDetailsEvent.SendToVoicemailError)
+                    }
+                }
+            }
+
             is ContactDetailsAction.RingtonePickerUnavailable -> {
                 viewModelScope.launch { _events.send(ContactDetailsEvent.RingtoneError) }
             }
@@ -233,7 +258,8 @@ data class ContactDetailsState(
     val contact: CuteContact = CuteContact(),
     val rawContacts: List<CuteRawContact> = emptyList(),
     val details: CuteContactDetails = CuteContactDetails(),
-    val settings: ContactSettingsEntity = ContactSettingsEntity()
+    val settings: ContactSettingsEntity = ContactSettingsEntity(),
+    val labels: List<String> = emptyList()
 )
 
 sealed interface ContactDetailsEvent {
@@ -260,6 +286,8 @@ sealed interface ContactDetailsEvent {
         val name: String,
         val blocked: Boolean
     ) : ContactDetailsEvent
+
+    data object SendToVoicemailError : ContactDetailsEvent
 }
 
 sealed interface ContactDetailsAction {
@@ -268,12 +296,11 @@ sealed interface ContactDetailsAction {
     data object DeleteContact : ContactDetailsAction
     data class BlockContact(val emailsToo: Boolean) : ContactDetailsAction
     data class Unblock(val value: String) : ContactDetailsAction
-
     /**
      * Unblocks every phone number and blocked email of the contact
      */
     data object UnblockContact : ContactDetailsAction
-    data class CallNumber(val number: String) : ContactDetailsAction
+    data class CallNumber(val number: String, val trigger: CallTrigger = CallTrigger.EXPLICIT) : ContactDetailsAction
     data class PickSim(val sim: SimChoice) : ContactDetailsAction
     data object DismissSimPicker : ContactDetailsAction
 
@@ -286,4 +313,6 @@ sealed interface ContactDetailsAction {
      * No app can handle the ringtone picker intent
      */
     data object RingtonePickerUnavailable : ContactDetailsAction
+
+    data class SetSendToVoicemail(val enabled: Boolean) : ContactDetailsAction
 }

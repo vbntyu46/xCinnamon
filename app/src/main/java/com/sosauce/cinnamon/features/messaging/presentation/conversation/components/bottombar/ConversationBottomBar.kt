@@ -32,7 +32,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.ripple
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.computedStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.layout
+import com.sosauce.cinnamon.features.messaging.presentation.conversation.SEARCH_ANIMATED_SCROLL_MAX_DISTANCE
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -74,7 +88,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
@@ -82,10 +98,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -117,6 +134,7 @@ import com.sosauce.cinnamon.core.ui.style.styleColors
 @Composable
 fun ConversationBottomBar(
     state: ConversationDetailsState,
+    listState: LazyListState,
     onSaveDraft: (String) -> Unit,
     prefilledMessage: String,
     onHandleConversationActions: (ConversationActions) -> Unit
@@ -129,6 +147,7 @@ fun ConversationBottomBar(
     val context = LocalContext.current
     val resources = LocalResources.current
     val showCharCount by rememberShowCharCount()
+    val haptics = LocalHapticFeedback.current
 
     var showSchedulerDialog by remember { mutableStateOf(false) }
     var isActionPickerExpanded by remember { mutableStateOf(false) }
@@ -218,6 +237,10 @@ fun ConversationBottomBar(
             .selfAlignHorizontally()
             .fillMaxWidth(0.95f)
     ) {
+        ScrollToBottomCookie(
+            listState = listState,
+            modifier = Modifier.align(Alignment.End)
+        )
         ScheduledTimeBanner(
             scheduledTime = bottomBarState.scheduledTime,
             onRemoveScheduledTime = viewModel::removeScheduledTime
@@ -227,19 +250,22 @@ fun ConversationBottomBar(
             onRemoveAttachment = viewModel::removeAttachment
         )
 
-        val density = LocalDensity.current
-        var barHeight by remember { mutableStateOf(0.dp) }
-        val cornerRadius = (barHeight / 2).coerceAtMost(28.dp)
+        val containerColor = styleColors().surfaceContainer
 
         Column(
             modifier = Modifier
                 .imePadding()
                 .navigationBarsPadding()
-                .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
-                .background(
-                    color = styleColors().surfaceContainer,
-                    shape = RoundedCornerShape(cornerRadius),
-                )
+                .drawWithCache {
+                    val cornerRadius = (size.height / 2f).coerceAtMost(28.dp.toPx())
+                    onDrawBehind {
+                        drawRoundRect(
+                            color = containerColor,
+                            size = size,
+                            cornerRadius = CornerRadius(cornerRadius),
+                        )
+                    }
+                }
                 .padding(6.dp)
         ) {
             Row(
@@ -254,7 +280,7 @@ fun ConversationBottomBar(
                 MessageTextField(
                     textFieldState = viewModel.textFieldState,
                     message = bottomBarState.message,
-                    cornerRadius = cornerRadius,
+                    cornerRadius = 28.dp,
                     showCharCount = showCharCount,
                     modifier = Modifier.weight(1f)
                 )
@@ -264,6 +290,7 @@ fun ConversationBottomBar(
                     isScheduled = bottomBarState.scheduledTime != null,
                     enabled = (bottomBarState.message.isNotEmpty() && bottomBarState.message.isNotBlank()) || bottomBarState.attachments.isNotEmpty(),
                     onClick = send@{
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         if (bottomBarState.scheduledTime != null && bottomBarState.attachments.isEmpty()) {
                             onHandleConversationActions(
                                 ConversationActions.ScheduleMessage(
@@ -291,6 +318,93 @@ fun ConversationBottomBar(
         }
     }
 }
+
+@Composable
+private fun ScrollToBottomCookie(
+    listState: LazyListState,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    val isScrolledUp by remember { computedStateOf { listState.firstVisibleItemIndex > 4 } }
+
+    AnimatedVisibility(
+        visible = isScrolledUp,
+        enter = scaleIn(bouncySpec()) + fadeIn(),
+        exit = scaleOut(bouncySpec()) + fadeOut(),
+        modifier = modifier
+    ) {
+        val spin by rememberScrollSpin(listState)
+        val interactionSource = remember { MutableInteractionSource() }
+        val isPressed by interactionSource.collectIsPressedAsState()
+        val scale by animateFloatAsState(if (isPressed) 0.95f else 1f, bouncySpec())
+        val container = MaterialTheme.colorScheme.primaryContainer
+
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .size(56.dp)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .clickable(interactionSource = interactionSource, indication = ripple()) {
+                    scope.launch {
+                        if (listState.firstVisibleItemIndex > SEARCH_ANIMATED_SCROLL_MAX_DISTANCE) {
+                            listState.scrollToItem(0)
+                        } else {
+                            listState.animateScrollToItem(0)
+                        }
+                    }
+                }
+        ) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer { rotationZ = spin }
+                    .background(container, MaterialShapes.Cookie9Sided.toShape())
+            )
+            Icon(
+                painter = painterResource(R.drawable.down),
+                contentDescription = stringResource(R.string.scroll_to_bottom),
+                tint = contentColorFor(container)
+            )
+        }
+    }
+}
+
+@Composable
+private fun rememberScrollSpin(listState: LazyListState): State<Float> {
+    val spin = remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current.density
+
+    LaunchedEffect(listState) {
+        var anchorKey: Any? = null
+        var anchorOffset = 0
+        var lastFrameNanos = 0L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val visibleItems = listState.layoutInfo.visibleItemsInfo
+                val scrolledPx = visibleItems.firstOrNull { it.key == anchorKey }
+                    ?.let { it.offset - anchorOffset } ?: 0
+                val elapsedSeconds =
+                    if (lastFrameNanos == 0L) 0f else (frameNanos - lastFrameNanos) / 1_000_000_000f
+
+                spin.floatValue += scrolledPx / density * SPIN_DEGREES_PER_SCROLLED_DP +
+                        elapsedSeconds * IDLE_SPIN_DEGREES_PER_SECOND
+
+                anchorKey = visibleItems.firstOrNull()?.key
+                anchorOffset = visibleItems.firstOrNull()?.offset ?: 0
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+    return spin
+}
+
+private const val SPIN_DEGREES_PER_SCROLLED_DP = 1f
+private const val IDLE_SPIN_DEGREES_PER_SECOND = 9f
 
 @Composable
 private fun ColumnScope.ScheduledTimeBanner(
@@ -363,7 +477,8 @@ private fun ColumnScope.AttachmentsBox(
             ) {
                 itemsIndexed(
                     items = attachments,
-                    key = { _, attachment -> attachment }
+                    key = { _, attachment -> attachment },
+                    contentType = { _, _ -> "attachment" }
                 ) { index, attachment ->
                     ReadyToSendAttachment(
                         modifier = Modifier.animateItem(
@@ -503,12 +618,12 @@ private fun SendButton(
             if (it) {
                 Icon(
                     painter = painterResource(R.drawable.schedule_send),
-                    contentDescription = "send scheduled message"
+                    contentDescription = stringResource(R.string.send_scheduled_message)
                 )
             } else {
                 Icon(
                     painter = painterResource(R.drawable.send_filled),
-                    contentDescription = "send message"
+                    contentDescription = stringResource(R.string.send_msg)
                 )
             }
 

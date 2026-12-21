@@ -35,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,6 +73,7 @@ import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.Nu
 import com.sosauce.cinnamon.features.contacts.presentation.contactsList
 import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import com.sosauce.cinnamon.core.ui.miuix.NoXFound
+import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private val dialpadLayout = listOf(
@@ -106,12 +109,12 @@ fun SharedTransitionScope.DialerScreen(
     var pendingCall by remember { mutableStateOf<PendingCall?>(null) }
 
     // every call started from here goes through the confirmation, unless it was turned off
-    val placeCall: (String, String?) -> Unit = { number, name ->
+    val placeCall: (String, String?, CallTrigger) -> Unit = { number, name, trigger ->
         if (number.isNotBlank()) {
             if (confirmBeforeCall) {
                 pendingCall = PendingCall(number, name)
             } else {
-                onHandleDialerAction(DialerAction.CallNumber(number))
+                onHandleDialerAction(DialerAction.CallNumber(number, trigger))
             }
         }
     }
@@ -122,17 +125,18 @@ fun SharedTransitionScope.DialerScreen(
             onDismissRequest = { pendingCall = null },
             onConfirm = {
                 pendingCall = null
-                onHandleDialerAction(DialerAction.CallNumber(call.number))
+                onHandleDialerAction(DialerAction.CallNumber(call.number, CallTrigger.EXPLICIT))
             }
         )
     }
 
     numberPickerContact?.let { contact ->
         NumberPickerDialog(
+            callRecipient = contact.displayName,
             onDismissRequest = { numberPickerContact = null },
             onPickNumber = { number ->
                 numberPickerContact = null
-                placeCall(number, contact.displayName)
+                placeCall(number, contact.displayName, CallTrigger.NUMBER_PICKER)
             },
             phoneNumbers = contact.phoneNumbers.fastMap { it.number }
         )
@@ -143,8 +147,9 @@ fun SharedTransitionScope.DialerScreen(
         bottomBar = {
             GlassDialpad(
                 textFieldState = textFieldState,
+                speedDials = state.speedDials,
                 onNavigateUp = onNavigateUp,
-                onCall = { number -> placeCall(number, null) }
+                onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
             )
         }
     ) { paddingValues ->
@@ -162,7 +167,7 @@ fun SharedTransitionScope.DialerScreen(
                         numberPickerContact = contact
                     } else {
                         contact.phoneNumbers.firstOrNull()?.let {
-                            placeCall(it.number, contact.displayName)
+                            placeCall(it.number, contact.displayName, CallTrigger.IMPLICIT)
                         }
                     }
                 }
@@ -253,10 +258,12 @@ fun SharedTransitionScope.DialerScreen(
 @Composable
 private fun GlassDialpad(
     textFieldState: TextFieldState,
+    speedDials: Map<Int, String> = emptyMap(),
     onNavigateUp: () -> Unit,
     onCall: (String) -> Unit
 ) {
     val backdrop = LocalLiquidBackdrop.current
+    val haptic = LocalHapticFeedback.current
     val panelShape = RoundedCornerShape(32.dp)
     val panelTint = liquidSurfaceTint()
     val hasNumber = textFieldState.text.isNotEmpty()
@@ -338,6 +345,7 @@ private fun GlassDialpad(
                     ) {
                         rowKeys.fastForEach { number ->
                             val letters = t9Map[number] ?: ""
+                            val speedDialNumber = number.toIntOrNull()?.let { speedDials[it] }
                             GlassDialKey(
                                 number = number,
                                 letters = letters,
@@ -346,9 +354,26 @@ private fun GlassDialpad(
                                         insert(textFieldState.text.length, number)
                                     }
                                 },
-                                onLongClick = if (letters == "+") {
-                                    { textFieldState.edit { insert(length, "+") } }
-                                } else null,
+                                onLongClick = when {
+                                    letters == "+" -> {
+                                        { textFieldState.edit { insert(length, "+") } }
+                                    }
+
+                                    speedDialNumber != null -> {
+                                        {
+                                            if (textFieldState.text.isEmpty()) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onCall(speedDialNumber)
+                                            } else {
+                                                textFieldState.edit {
+                                                    insert(textFieldState.text.length, number)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    else -> null
+                                },
                                 modifier = Modifier.weight(1f)
                             )
                         }

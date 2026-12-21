@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,13 +29,21 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun NumberPickerDialog(
     onDismissRequest: () -> Unit,
     onPickNumber: (String) -> Unit,
-    phoneNumbers: List<String>
+    phoneNumbers: List<String>,
+    callRecipient: String? = null
 ) {
     CinnamonGlassDialog(
         onDismissRequest = onDismissRequest,
-        title = stringResource(R.string.select_number)
+        title = when {
+            callRecipient == null -> stringResource(R.string.select_number)
+            callRecipient.isBlank() -> stringResource(R.string.call)
+            else -> stringResource(R.string.call_recipient, callRecipient)
+        }
     ) { dismissThen ->
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             phoneNumbers.fastForEachIndexed { index, number ->
                 StyledOptionCard(
                     modifier = Modifier.fillMaxWidth(),

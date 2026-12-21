@@ -5,6 +5,7 @@ import android.telecom.Call
 import android.telecom.VideoProfile
 import androidx.core.net.toUri
 import com.sosauce.cinnamon.core.NumberLookup
+import com.sosauce.cinnamon.features.phone.data.repository.CallLogsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,6 +26,7 @@ import kotlin.uuid.Uuid
  */
 class InCallRepository(
     private val numberLookup: NumberLookup,
+    private val callLogsRepository: CallLogsRepository,
     private val scope: CoroutineScope
 ) {
 
@@ -69,6 +71,7 @@ class InCallRepository(
 
     fun onCallRemoved(call: Call) {
         val id = callIds.remove(call) ?: return
+        saveCarrierName(call, id)
         callsById.remove(id)
         contacts.remove(id)
         lookupJobs.remove(id)?.cancel()
@@ -87,7 +90,7 @@ class InCallRepository(
     }
 
     fun onAudioChanged(audio: CallAudio) {
-        _callAudio.value = audio
+        _callAudio.update { audio }
     }
 
     /**
@@ -123,6 +126,24 @@ class InCallRepository(
         val held = calls.firstOrNull { it.id != primary?.id && it.state == CallState.HOLDING }
             ?: primary?.takeIf { it.state == CallState.HOLDING }
         held?.let { callsById[it.id]?.unhold() }
+    }
+
+    fun merge() {
+        val calls = (_inCallState.value as? InCallState.Active)?.calls ?: return
+        val active = calls.firstOrNull { it.state == CallState.ACTIVE && it.capabilities.canMerge } ?: return
+        val held = calls.firstOrNull {
+            it.id != active.id && it.state == CallState.HOLDING && it.capabilities.canMerge
+        } ?: return
+        val activeCall = callsById[active.id] ?: return
+        val heldCall = callsById[held.id] ?: return
+        activeCall.conference(heldCall)
+    }
+
+    fun splitFromConference(id: String) {
+        val calls = (_inCallState.value as? InCallState.Active)?.calls ?: return
+        val info = calls.firstOrNull { it.id == id } ?: return
+        if (info.parentCallId == null) return
+        callsById[id]?.splitFromConference()
     }
 
     /**
@@ -193,7 +214,9 @@ class InCallRepository(
             numberPresentation = details.handlePresentation,
             contactName = details.contactNameApi30() ?: contact?.name,
             contactPhotoUri = details.contactPhotoApi34 ?: contact?.photo,
+            carrierName = details.carrierName,
             state = state,
+            creationTimeMillis = details.creationTimeMillis,
             connectTimeMillis = connectTimeFor(id, details, state),
             capabilities = call.toCapabilities(),
             direction = call.toCallDirection(),
@@ -201,6 +224,17 @@ class InCallRepository(
             parentCallId = call.parent?.let { callIds[it] },
             childCallIds = call.children.mapNotNull { callIds[it] }
         )
+    }
+
+    private fun saveCarrierName(call: Call, id: String) {
+        val details = call.details ?: return
+        if (call.toCallDirection() != CallDirection.INCOMING) return
+        if (details.contactNameApi30() != null || contacts[id]?.name != null) return
+        val name = details.carrierName ?: return
+        val number = details.number() ?: return
+        scope.launch {
+            callLogsRepository.setCarrierName(number, details.creationTimeMillis, name)
+        }
     }
 
     private fun connectTimeFor(id: String, details: Call.Details, state: CallState): Long? {

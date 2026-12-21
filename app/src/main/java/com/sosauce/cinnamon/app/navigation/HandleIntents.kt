@@ -31,6 +31,7 @@ fun NavBackStack<NavKey>.handleIntent(
         CuteIntents.SHORTCUT_MESSAGES -> openTab(Screen.Conversations)
         CuteIntents.SHORTCUT_CONTACTS -> openTab(Screen.Contacts)
         CuteIntents.SHORTCUT_DIALPAD -> openTab(Screen.Dialer())
+        CuteIntents.SHORTCUT_CONTACT_DETAILS -> navigate(Screen.ContactDetails(intent.getLongExtra("contactId", 0L)))
 
         Intent.ACTION_DIAL -> {
             val number = intent.data?.schemeSpecificPart.orEmpty().replace('%', ' ')

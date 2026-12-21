@@ -1,21 +1,31 @@
 package com.sosauce.cinnamon.core.telephony.message
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.MainActivity
 import com.sosauce.cinnamon.core.NumberLookup
 import com.sosauce.cinnamon.core.datastore.UserPreferences
+import com.sosauce.cinnamon.core.system.receivers.CopyOtpReceiver
 import com.sosauce.cinnamon.core.system.receivers.MarkAsReadReceiver
 import com.sosauce.cinnamon.core.system.receivers.MessageReplyReceiver
 import com.sosauce.cinnamon.core.utils.CuteIntents
@@ -36,8 +46,8 @@ class MessageNotificationManager(
 ) {
 
     private val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        PendingIntent.FLAG_MUTABLE
-    } else 0
+        PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    } else PendingIntent.FLAG_UPDATE_CURRENT
 
     // TODO: make this navigate to the discussion
     private val intent = Intent(context, MainActivity::class.java)
@@ -88,9 +98,10 @@ class MessageNotificationManager(
 
         if (ActiveThreadId.threadId == threadId) return
 
+        val contactName = number?.let { numberLookup.fetchContactDisplayName(it) }
+        val name = contactName ?: number ?: context.getString(R.string.unknown)
         val personIcon = number?.let { numberLookup.fetchPersonIcon(it) }
-        val name = number?.let { numberLookup.fetchContactDisplayName(it) ?: it }
-            ?: context.getString(R.string.unknown)
+            ?: placeholderPersonIcon(contactName)
 
 
         val person = Person.Builder()
@@ -110,6 +121,18 @@ class MessageNotificationManager(
             threadId.toInt(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        makeRoomForShortcut(conversationId(threadId))
+        ShortcutManagerCompat.pushDynamicShortcut(
+            context,
+            ShortcutInfoCompat.Builder(context, conversationId(threadId))
+                .setShortLabel(name)
+                .setIcon(personIcon)
+                .setPerson(person)
+                .setLongLived(true)
+                .setIntent(intent)
+                .build()
         )
 
         val appLockEnabled = userPreferences.appLockEnabled.first()
@@ -143,6 +166,7 @@ class MessageNotificationManager(
                     .setSmallIcon(R.drawable.app_icon)
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                    .setShortcutId(conversationId(threadId))
                     .setStyle(NotificationCompat.MessagingStyle(person).addMessage(summary))
                     .setNumber(count)
                     .addExtras(contentHiddenExtra)
@@ -162,6 +186,7 @@ class MessageNotificationManager(
                 }
         val notificationStyle = NotificationCompat.MessagingStyle(person)
             .addMessage(receivedMessage)
+        val otp = extractOtp(message)
 
         // A hidden "x messages" notification has nothing worth appending to, start a new one
         threadIdAsNotif
@@ -173,14 +198,14 @@ class MessageNotificationManager(
 
             notificationManager.notify(
                 threadId.toInt(),
-                messageNotificationBuilder(threadId, activeStyle)
+                messageNotificationBuilder(threadId, activeStyle, otp)
                     .setContentIntent(pendingIntent)
                     .setAutoCancel(true)
                     .build()
             )
         } ?: notificationManager.notify(
             threadId.toInt(),
-            messageNotificationBuilder(threadId, notificationStyle)
+            messageNotificationBuilder(threadId, notificationStyle, otp)
                 .addAction(markAsReadAction(threadId))
                 .setContentIntent(pendingIntent)
                 .setAutoCancel(true)
@@ -193,7 +218,8 @@ class MessageNotificationManager(
      */
     private fun messageNotificationBuilder(
         threadId: Long,
-        style: NotificationCompat.Style?
+        style: NotificationCompat.Style?,
+        otp: String? = null
     ): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, INCOMING_MESSAGES_CHANNEL_ID)
             .setContentIntent(contentIntent)
@@ -201,8 +227,32 @@ class MessageNotificationManager(
             .setSmallIcon(R.drawable.app_icon)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setShortcutId(conversationId(threadId))
             .setStyle(style)
             .addAction(replyAction(threadId))
+            .apply { otp?.let { addAction(copyOtpAction(threadId, it)) } }
+    }
+
+    private fun copyOtpAction(
+        threadId: Long,
+        otp: String
+    ): NotificationCompat.Action {
+        val copyIntent = Intent(context, CopyOtpReceiver::class.java).apply {
+            putExtra(THREAD_ID, threadId)
+            putExtra(CopyOtpReceiver.EXTRA_OTP, otp)
+        }
+        val copyPendingIntent = PendingIntent.getBroadcast(
+            context,
+            threadId.toInt(),
+            copyIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        return NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.copy_code, otp),
+            copyPendingIntent
+        ).build()
     }
 
     private fun replyAction(
@@ -222,7 +272,10 @@ class MessageNotificationManager(
             0,
             context.getString(R.string.reply),
             replyPendingIntent
-        ).addRemoteInput(remoteInput).build()
+        )
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(true)
+            .build()
     }
 
     private fun markAsReadAction(
@@ -243,14 +296,108 @@ class MessageNotificationManager(
 
     fun clearThreadNotifications(threadId: Long) = notificationManager.cancel(threadId.toInt())
 
+    fun openNotificationSettings(threadId: Long, conversationName: String) {
+        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, INCOMING_MESSAGES_CHANNEL_ID)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val conversationId = conversationId(threadId)
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    conversationChannelId(threadId),
+                    conversationName,
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    group = MESSAGES_GROUP
+                    setConversationId(INCOMING_MESSAGES_CHANNEL_ID, conversationId)
+                }
+            )
+            intent.putExtra(Settings.EXTRA_CONVERSATION_ID, conversationId)
+        }
+
+        context.startActivity(intent)
+    }
+
+    private fun makeRoomForShortcut(id: String) {
+        val dynamic = ShortcutManagerCompat.getDynamicShortcuts(context)
+        if (dynamic.any { it.id == id }) return
+        val manifestCount =
+            ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST).size
+        val excess = dynamic.size + manifestCount - ShortcutManagerCompat.getMaxShortcutCountPerActivity(context) + 1
+        if (excess <= 0) return
+        ShortcutManagerCompat.removeDynamicShortcuts(
+            context,
+            dynamic.sortedBy { it.lastChangedTimestamp }.take(excess).map { it.id }
+        )
+    }
+
+    fun forgetConversations(threadIds: List<Long>) {
+        ShortcutManagerCompat.removeLongLivedShortcuts(context, threadIds.map(::conversationId))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            threadIds.forEach { notificationManager.deleteNotificationChannel(conversationChannelId(it)) }
+        }
+    }
+
+    private fun placeholderPersonIcon(name: String?): IconCompat {
+        val bitmap = createBitmap(AVATAR_SIZE, AVATAR_SIZE)
+        val canvas = Canvas(bitmap)
+        val center = AVATAR_SIZE / 2f
+        canvas.drawCircle(
+            center,
+            center,
+            center,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AVATAR_BACKGROUND }
+        )
+
+        val firstLetter = name?.firstOrNull()?.takeIf { it.isLetter() }
+        if (firstLetter != null) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = AVATAR_FOREGROUND
+                textSize = AVATAR_SIZE / 2f
+                textAlign = Paint.Align.CENTER
+                typeface = ResourcesCompat.getFont(context, R.font.google_sans_flex)
+                fontVariationSettings = "'wght' 700, 'ROND' 100"
+            }
+            val baseline = center - (paint.descent() + paint.ascent()) / 2
+            canvas.drawText(firstLetter.uppercase(), center, baseline, paint)
+        } else {
+            val inset = AVATAR_SIZE / 4
+            ContextCompat.getDrawable(context, R.drawable.contact_filled)?.mutate()?.apply {
+                setTint(AVATAR_FOREGROUND)
+                setBounds(inset, inset, AVATAR_SIZE - inset, AVATAR_SIZE - inset)
+                draw(canvas)
+            }
+        }
+
+        return IconCompat.createWithBitmap(bitmap)
+    }
+
+    private fun conversationId(threadId: Long) = "thread_$threadId"
+
+    private fun conversationChannelId(threadId: Long) =
+        "$INCOMING_MESSAGES_CHANNEL_ID:${conversationId(threadId)}"
+
     companion object {
         const val INCOMING_MESSAGES_CHANNEL_ID = "incoming_messages_channel"
         const val MESSAGES_GROUP = "messages_group"
+
+        private const val AVATAR_SIZE = 192
+        private const val AVATAR_BACKGROUND = 0xFFF4A7BD.toInt()
+        private const val AVATAR_FOREGROUND = 0xFF5C1A2E.toInt()
 
         /** Marks notifications posted while the app lock hides message content */
         private const val EXTRA_CONTENT_HIDDEN = "com.sosauce.cinnamon.CONTENT_HIDDEN"
     }
 }
+
+// otp detection is english only
+
+private val otpKeyword = Regex("\\b(code|otp|verif\\w*|pass(word|code)?|pin)\\b", RegexOption.IGNORE_CASE)
+private val otpCode = Regex("\\b\\d{4,8}\\b")
+private fun extractOtp(message: String): String? =
+    if (otpKeyword.containsMatchIn(message)) otpCode.find(message)?.value else null
 
 /**
  * Used to prevent notifications for current threadId
