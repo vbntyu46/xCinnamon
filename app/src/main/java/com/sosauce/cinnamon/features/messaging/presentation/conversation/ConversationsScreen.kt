@@ -189,7 +189,7 @@ fun SharedTransitionScope.ConversationsScreen(
                             item(LazyListKeys.ARCHIVED) {
                                 GlassPillButton(
                                     text = stringResource(R.string.archived),
-                                    icon = R.drawable.archived_outlined,
+                                    icon = R.drawable.archive,
                                     onClick = { onNavigate(Screen.ArchivedThreads) },
                                     modifier = Modifier
                                         .animateItem()
