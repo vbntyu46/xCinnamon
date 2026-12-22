@@ -78,7 +78,10 @@ fun CutePinDots(
                 Box(
                     Modifier
                         .size(18.dp)
-                        .background(styleColors().primary, CircleShape)
+                        .background(
+                            styleColors().primary,
+                            if (isMaterial()) MaterialShapes.Cookie4Sided.toShape() else CircleShape
+                        )
                 )
             }
         }

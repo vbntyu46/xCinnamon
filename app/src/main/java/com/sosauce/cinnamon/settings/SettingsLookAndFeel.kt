@@ -284,26 +284,32 @@ private fun UiStylePreview(style: UiStyle) {
             }
 
             UiStyle.Material3 -> {
-                // docked search bar + navigation bar with a pill indicator
+                // floating expressive search bar + morphing pill tab strip
                 Box(
                     Modifier
                         .size(width = 56.dp, height = 10.dp)
-                        .background(onSurface.copy(alpha = 0.16f), RoundedCornerShape(5.dp))
+                        .background(onSurface.copy(alpha = 0.16f), CircleShape)
                 )
                 Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .size(width = 64.dp, height = 16.dp)
-                        .background(onSurface.copy(alpha = 0.10f), RoundedCornerShape(3.dp))
+                    modifier = Modifier.size(width = 58.dp, height = 14.dp)
                 ) {
                     Box(
                         Modifier
-                            .size(width = 14.dp, height = 8.dp)
-                            .background(primary.copy(alpha = 0.55f), CircleShape)
+                            .size(width = 22.dp, height = 10.dp)
+                            .background(primary.copy(alpha = 0.65f), CircleShape)
                     )
-                    Box(Modifier.size(6.dp).background(onSurface.copy(alpha = 0.35f), CircleShape))
-                    Box(Modifier.size(6.dp).background(onSurface.copy(alpha = 0.35f), CircleShape))
+                    Box(
+                        Modifier
+                            .size(width = 10.dp, height = 10.dp)
+                            .background(onSurface.copy(alpha = 0.22f), RoundedCornerShape(4.dp))
+                    )
+                    Box(
+                        Modifier
+                            .size(width = 10.dp, height = 10.dp)
+                            .background(onSurface.copy(alpha = 0.22f), RoundedCornerShape(4.dp))
+                    )
                 }
             }
         }

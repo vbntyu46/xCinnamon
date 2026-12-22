@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Slider
@@ -24,8 +26,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WavySlider(
     modifier: Modifier = Modifier,
@@ -60,6 +64,8 @@ fun WavySlider(
 
     state.value = if (isInteracting) value else displayedValue.value
 
+    val material = isMaterial()
+
     Slider(
         modifier = modifier,
         state = state,
@@ -74,8 +80,20 @@ fun WavySlider(
         colors = colors,
         interactionSource = interactionSource,
         thumb = {
-            val animatedHeight by animateDpAsState(if (it.isDragging) 24.dp else 20.dp)
-            val animatedWidth by animateDpAsState(if (it.isDragging) 24.dp else 20.dp)
+            val animatedHeight by animateDpAsState(
+                if (material) {
+                    if (it.isDragging) 40.dp else 35.dp
+                } else {
+                    if (it.isDragging) 24.dp else 20.dp
+                }
+            )
+            val animatedWidth by animateDpAsState(
+                if (material) {
+                    if (it.isDragging) 10.dp else 6.dp
+                } else {
+                    if (it.isDragging) 24.dp else 20.dp
+                }
+            )
 
             SliderDefaults.Thumb(
                 interactionSource = interactionSource,
@@ -88,28 +106,40 @@ fun WavySlider(
             val animatedHeight by animateDpAsState(
                 if (sliderState.isDragging) 7.dp else 4.dp
             )
-            val trackStroke = Stroke(
-                width =
-                    with(LocalDensity.current) {
-                        animatedHeight.toPx()
-                    },
-                cap = StrokeCap.Round,
-            )
-
             val rangeLength =
                 sliderState.trackRange.endInclusive - sliderState.trackRange.start
-            // HyperOS slider track (Miuix progress bar)
-            top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(),
-                progress = if (rangeLength > 0f) {
-                    (sliderState.value - sliderState.trackRange.start) / rangeLength
-                } else 0f,
-                colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
-                    foregroundColor = indicatorColor,
-                    backgroundColor = trackColor
-                ),
-                height = animatedHeight + 2.dp
-            )
+            if (material) {
+                val trackStroke = Stroke(
+                    width = with(LocalDensity.current) { animatedHeight.toPx() },
+                    cap = StrokeCap.Round,
+                )
+                LinearWavyProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    progress = {
+                        if (rangeLength > 0f) {
+                            (sliderState.value - sliderState.trackRange.start) / rangeLength
+                        } else 0f
+                    },
+                    color = indicatorColor,
+                    trackColor = trackColor,
+                    stopSize = 0.dp,
+                    trackStroke = trackStroke,
+                    amplitude = { if (isPlaying && !sliderState.isDragging) 1f else 0f }
+                )
+            } else {
+                // HyperOS slider track (Miuix progress bar)
+                top.yukonga.miuix.kmp.basic.LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    progress = if (rangeLength > 0f) {
+                        (sliderState.value - sliderState.trackRange.start) / rangeLength
+                    } else 0f,
+                    colors = top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults.progressIndicatorColors(
+                        foregroundColor = indicatorColor,
+                        backgroundColor = trackColor
+                    ),
+                    height = animatedHeight + 2.dp
+                )
+            }
         }
     )
 }

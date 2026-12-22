@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.annotation.StringRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.sosauce.cinnamon.core.ui.miuix.FilledTonalIconButton
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
@@ -121,6 +123,35 @@ fun ContactActionsRow(
         )
     }
 
+
+    if (isMaterial()) {
+        ButtonGroup(
+            overflowIndicator = {}
+        ) {
+            actions.forEachIndexed { index, item ->
+                customItem(
+                    {
+                        androidx.compose.material3.FilledTonalIconButton(
+                            onClick = item.onClick,
+                            interactionSource = interactionSources[index],
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide))
+                                .animateWidth(interactionSources[index])
+                        ) {
+                            Icon(
+                                painter = painterResource(item.icon),
+                                contentDescription = stringResource(item.description)
+                            )
+                        }
+                    },
+                    {}
+                )
+            }
+        }
+        return
+    }
 
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 
 @Composable
@@ -40,8 +41,10 @@ fun LongClickButton(
     content: @Composable (RowScope.() -> Unit)
 ) {
 
+    val material = isMaterial()
     val isPressed by interactionSource.collectIsPressedAsState()
-    val corners = 16.dp
+    val animatedCorners by animateDpAsState(if (isPressed) 8.dp else 50.dp)
+    val corners = if (material) animatedCorners else 16.dp
 
     Row(
         modifier = modifier
@@ -50,7 +53,7 @@ fun LongClickButton(
             .background(colors.containerColor)
             .combinedClickable(
                 interactionSource = interactionSource,
-                indication = LocalIndication.current,
+                indication = if (material) ripple() else LocalIndication.current,
                 onClick = onClick,
                 onLongClick = onLongClick
             )

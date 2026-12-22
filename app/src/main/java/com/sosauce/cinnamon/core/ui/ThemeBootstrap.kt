@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import androidx.core.view.WindowCompat
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys
 import com.sosauce.cinnamon.core.datastore.dataStore
+import com.sosauce.cinnamon.core.datastore.updateCachedPreferences
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,7 @@ data class StoredThemePrefs(
 fun Context.readThemePrefsBlocking(): StoredThemePrefs = runCatching {
     runBlocking {
         val prefs = dataStore.data.first()
+        updateCachedPreferences(prefs)
         StoredThemePrefs(
             theme = prefs[PreferencesKeys.THEME] ?: CuteTheme.SYSTEM,
             paletteStyle = prefs[PreferencesKeys.PALETTE_STYLE] ?: CutePaletteStyle.TONAL_SPOT,

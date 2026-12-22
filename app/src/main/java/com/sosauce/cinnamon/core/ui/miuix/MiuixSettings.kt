@@ -285,7 +285,7 @@ private val ArrowEndAction: @Composable androidx.compose.foundation.layout.RowSc
     MiuixArrow(Modifier.padding(end = 16.dp))
 }
 
-/** Small grey section title followed by a white rounded card containing the preferences. */
+/** Small grey section title followed by a rounded card containing the preferences. */
 @Composable
 fun SettingsGroup(
     title: String,
@@ -293,24 +293,11 @@ fun SettingsGroup(
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (isMaterial()) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = 8.dp)
-            )
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp)
-            ) {
-                Column(content = content)
-            }
-        }
+        com.sosauce.nekobites.components.settings.SettingsGroup(
+            title = title,
+            modifier = modifier,
+            content = content
+        )
         return
     }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -363,24 +350,13 @@ fun SettingsSwitch(
     enabled: Boolean = true
 ) {
     if (isMaterial()) {
-        ListItem(
-            headlineContent = { Text(text = title) },
-            supportingContent = if (description != null) {
-                { Text(text = description) }
-            } else null,
-            leadingContent = if (icon != null) {
-                { Icon(painter = painterResource(icon), contentDescription = null) }
-            } else null,
-            trailingContent = {
-                Switch(checked = checked, onCheckedChange = null, enabled = enabled)
-            },
-            colors = materialListColors(),
-            modifier = Modifier.toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange
-            )
+        com.sosauce.nekobites.components.settings.SettingsSwitch(
+            title = title,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            description = description,
+            icon = icon,
+            enabled = enabled
         )
         return
     }
@@ -404,25 +380,12 @@ fun SettingsClickable(
     iconTint: Color? = null
 ) {
     if (isMaterial()) {
-        ListItem(
-            headlineContent = { Text(text = title) },
-            supportingContent = if (description != null) {
-                { Text(text = description) }
-            } else null,
-            leadingContent = if (icon != null) {
-                {
-                    Icon(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        tint = iconTint ?: MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else null,
-            trailingContent = { MaterialChevron() },
-            colors = materialListColors(),
-            modifier = Modifier
-                .clickable(enabled = enabled, onClick = onClick)
-                .then(if (enabled) Modifier else Modifier.alpha(0.38f))
+        com.sosauce.nekobites.components.settings.SettingsClickable(
+            title = title,
+            onClick = onClick,
+            description = description,
+            icon = icon,
+            enabled = enabled
         )
         return
     }
@@ -437,24 +400,17 @@ fun SettingsClickable(
     )
 }
 
-/** A free-form clickable row of a settings card (shows the HyperOS chevron when clickable). */
+/** A free-form clickable row of a settings card. */
 @Composable
 fun SettingsItem(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     if (isMaterial()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-        ) {
-            Column(modifier = Modifier.weight(1f), content = content)
-            if (onClick != null) {
-                Box(Modifier.padding(end = 16.dp)) { MaterialChevron() }
-            }
-        }
+        com.sosauce.nekobites.components.settings.SettingsItem(
+            onClick = onClick,
+            content = content
+        )
         return
     }
     BasicComponent(
@@ -472,6 +428,15 @@ fun SettingsRow(
     @DrawableRes icon: Int? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.settings.SettingsRow(
+            title = title,
+            description = description,
+            icon = icon,
+            trailing = trailing
+        )
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -480,33 +445,18 @@ fun SettingsRow(
     ) {
         icon?.let { MiuixPreferenceIcon(it) }
         Column(Modifier.weight(1f)) {
-            if (isMaterial()) {
+            Text(
+                text = title,
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onBackground
+            )
+            description?.let {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = it,
+                    fontSize = MiuixTheme.textStyles.body2.fontSize,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
-                description?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                Text(
-                    text = title,
-                    fontSize = MiuixTheme.textStyles.headline1.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.onBackground
-                )
-                description?.let {
-                    Text(
-                        text = it,
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                }
             }
         }
         trailing?.let {
@@ -523,29 +473,20 @@ fun SettingsPicker(
     description: String? = null,
     content: LazyListScope.() -> Unit
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.settings.SettingsPicker(
+            title = title,
+            description = description,
+            tiles = content
+        )
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
-        if (isMaterial()) {
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                description?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            BasicComponent(
-                title = title,
-                summary = description,
-                insideMargin = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
-            )
-        }
+        BasicComponent(
+            title = title,
+            summary = description,
+            insideMargin = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+        )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -555,17 +496,29 @@ fun SettingsPicker(
     }
 }
 
-/** HyperOS style selectable tile: rounded preview, blue outline + check when selected. */
+/** Selectable tile: NekoBites expressive tile under Material 3, HyperOS rounded tile under ZeroUI. */
 @Composable
 fun SelectableTile(
     selected: Boolean,
     onClick: () -> Unit,
     label: String,
     width: Dp = 72.dp,
-    containerColor: Color = MiuixTheme.colorScheme.secondaryContainer,
+    containerColor: Color? = null,
     content: @Composable () -> Unit
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.settings.SelectableTile(
+            selected = selected,
+            onClick = onClick,
+            label = label,
+            width = width,
+            containerColor = containerColor ?: MaterialTheme.colorScheme.surfaceContainerHighest,
+            content = { content() }
+        )
+        return
+    }
     val colors = MiuixTheme.colorScheme
+    val resolvedContainer = containerColor ?: colors.secondaryContainer
     val shape = RoundedCornerShape(18.dp)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -577,7 +530,7 @@ fun SelectableTile(
                 .fillMaxWidth()
                 .height(64.dp)
                 .clip(shape)
-                .background(containerColor)
+                .background(resolvedContainer)
                 .border(
                     width = 2.dp,
                     color = if (selected) colors.primary else Color.Transparent,
@@ -623,18 +576,9 @@ fun SettingsEmptyState(
     text: String
 ) {
     if (isMaterial()) {
-        ListItem(
-            headlineContent = {
-                Text(text = text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            },
-            leadingContent = {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            },
-            colors = materialListColors()
+        com.sosauce.nekobites.components.settings.SettingsEmptyState(
+            icon = icon,
+            text = text
         )
         return
     }
@@ -656,6 +600,15 @@ fun SettingsIconBadge(
     contentColor: Color = MiuixTheme.colorScheme.onTertiaryContainer,
     shape: Shape = RoundedCornerShape(12.dp)
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.settings.SettingsIconBadge(
+            icon = icon,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            shape = shape
+        )
+        return
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -678,6 +631,14 @@ fun SettingsPage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.settings.SettingsPage(
+            contentPadding = contentPadding,
+            modifier = modifier,
+            content = content
+        )
+        return
+    }
     Column(
         modifier = modifier.padding(contentPadding),
         content = content

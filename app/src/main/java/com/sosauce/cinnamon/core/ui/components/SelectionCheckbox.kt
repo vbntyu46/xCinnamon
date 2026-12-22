@@ -1,15 +1,33 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.sosauce.cinnamon.core.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.style.StyledCheckbox
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 
 /** Duration shared with the other selection animations of the app. */
 private const val SELECTION_MILLIS = 220
@@ -20,13 +38,53 @@ fun SelectionCheckbox(
     checked: Boolean,
     modifier: Modifier = Modifier
 ) {
+    if (isMaterial()) {
+        val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+        val boxShape = RoundedCornerShape(7.dp)
+        val fillColor by animateColorAsState(
+            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+        )
+        val borderColor by animateColorAsState(
+            if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+        )
+
+        AnimatedVisibility(
+            visible = visible,
+            enter = scaleIn(spatialSpec) + fadeIn(),
+            exit = scaleOut(spatialSpec) + fadeOut(),
+            modifier = modifier
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(boxShape)
+                    .background(fillColor)
+                    .border(1.5.dp, borderColor, boxShape),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedVisibility(
+                    visible = checked,
+                    enter = scaleIn(spatialSpec),
+                    exit = scaleOut(spatialSpec)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+        return
+    }
+
     AnimatedVisibility(
         visible = visible,
         enter = scaleIn(tween(SELECTION_MILLIS)) + fadeIn(tween(SELECTION_MILLIS / 2)),
         exit = scaleOut(tween(SELECTION_MILLIS)) + fadeOut(tween(SELECTION_MILLIS / 2)),
         modifier = modifier
     ) {
-        // the style's own checkbox: Miuix under ZeroUI, Material's tri-state one under Material 3
         StyledCheckbox(
             state = if (checked) ToggleableState.On else ToggleableState.Off,
             onClick = {}

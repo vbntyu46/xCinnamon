@@ -1,30 +1,42 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.sosauce.cinnamon.core.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import com.kyant.shapes.Capsule
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -33,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyant.shapes.Capsule
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidBottomTab
@@ -42,6 +55,7 @@ import com.sosauce.cinnamon.core.ui.glass.liquid.LocalLiquidBackdrop
 import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.utils.LocalScreen
+import com.sosauce.nekobites.helpers.rememberInteractionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private data class MainTab(
@@ -91,42 +105,27 @@ fun MainTabsNavigationBar(
     }
 
     if (isMaterial()) {
-        // Material 3 navigation bar (handles the navigation bar insets itself)
-        Column(modifier = modifier.fillMaxWidth()) {
+        // Material 3 Expressive floating morphing tab strip
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+        ) {
             if (trailingAction != null) {
                 Row(
                     horizontalArrangement = Arrangement.End,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(bottom = 8.dp)
                 ) {
                     trailingAction()
                 }
             }
-            NavigationBar {
-                mainTabs.forEachIndexed { index, tab ->
-                    val selected = index == selectedIndex
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { navigateTo(index) },
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (selected) tab.selectedIcon else tab.unselectedIcon
-                                ),
-                                contentDescription = null
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(tab.name),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-                }
-            }
+            ScreenSelection(
+                onNavigate = onNavigate,
+                dismiss = {}
+            )
         }
         return
     }
@@ -228,5 +227,94 @@ private fun MainTabItem(
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         MainTabContent(tab = tab, selected = selected)
+    }
+}
+
+/**
+ * Material 3 Expressive morphing pill tab strip from upstream Cinnamon:
+ * active and pressed tabs expand their weight and morph their corner radius using the expressive
+ * spatial motion scheme.
+ */
+@Composable
+fun ScreenSelection(
+    onNavigate: (Screen) -> Unit,
+    dismiss: () -> Unit
+) {
+    val currentScreen = LocalScreen.current
+    val haptic = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TextFieldDefaults.MinHeight)
+    ) {
+        mainTabs.forEach { tab ->
+            val selected = currentScreen::class == tab.screen::class
+            val interactionSource = rememberInteractionSource()
+            val isPressed by interactionSource.collectIsPressedAsState()
+            val weight by animateFloatAsState(
+                targetValue = when {
+                    selected -> 2.2f
+                    isPressed -> 1.5f
+                    else -> 1f
+                },
+                animationSpec = motion.fastSpatialSpec()
+            )
+            val corner by animateDpAsState(
+                targetValue = when {
+                    isPressed -> 12.dp
+                    selected -> 50.dp
+                    else -> 18.dp
+                },
+                animationSpec = motion.fastSpatialSpec()
+            )
+            val containerColor by animateColorAsState(
+                if (selected) colors.primary else colors.surfaceContainerHighest
+            )
+            val contentColor by animateColorAsState(
+                if (selected) colors.onPrimary else colors.onSurfaceVariant
+            )
+
+            Surface(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    dismiss()
+                    if (!selected) {
+                        onNavigate(tab.screen)
+                    }
+                },
+                shape = RoundedCornerShape(corner),
+                color = containerColor,
+                contentColor = contentColor,
+                interactionSource = interactionSource,
+                modifier = Modifier
+                    .weight(weight)
+                    .fillMaxHeight()
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                ) {
+                    val icon = if (selected) tab.selectedIcon else tab.unselectedIcon
+                    Icon(
+                        painter = painterResource(icon),
+                        contentDescription = stringResource(tab.name)
+                    )
+                    if (selected) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(tab.name),
+                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+        }
     }
 }

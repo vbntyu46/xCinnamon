@@ -20,7 +20,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -49,6 +52,7 @@ import com.sosauce.cinnamon.core.datastore.rememberContactSwipeLeft
 import com.sosauce.cinnamon.core.datastore.rememberContactSwipeRight
 import com.sosauce.cinnamon.core.datastore.rememberSortContactsAscending
 import com.sosauce.cinnamon.core.ui.components.ContactsSelectedBar
+import com.sosauce.cinnamon.core.ui.components.menus.SortingDropdownMenu
 import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.GlassFab
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
@@ -68,6 +72,7 @@ import com.sosauce.cinnamon.core.ui.miuix.NoXFound
 import com.sosauce.nekobites.components.SelectOverlayAction
 import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.rememberSweetSelectState
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.rememberMainTopBarScrollBehavior
 import com.sosauce.cinnamon.core.ui.style.styleColors
 
@@ -144,53 +149,119 @@ fun SharedTransitionScope.ContactsScreen(
         )
     }
 
-    GlassScaffold(
-        sharedTransitionScope = this,
-        topBar = {
-            MainGlassTopBar(
-                title = stringResource(R.string.contacts),
-                isContentScrolled = listState.canScrollBackward,
-                scrollBehavior = scrollBehavior,
-                onNavigate = onNavigate,
-                actions = {
-                    GlassSortingMenu(
+    val material = isMaterial()
+    val contactsTopBar: @Composable () -> Unit = {
+        MainGlassTopBar(
+            title = stringResource(R.string.contacts),
+            isContentScrolled = listState.canScrollBackward,
+            scrollBehavior = scrollBehavior,
+            onNavigate = onNavigate,
+            actions = {
+                GlassSortingMenu(
+                    isSortedAscending = sortContactsAscending,
+                    onChangeSorting = { sortContactsAscending = it },
+                    options = accountOptions
+                )
+            }
+        )
+    }
+
+    val contactsBottomBar: @Composable () -> Unit = {
+        MainSearchbar(
+            textFieldState = textFieldState,
+            isInSelectionMode = sweetSelectState.isInSelectionMode,
+            sharedTransitionScope = this,
+            sortingMenu = if (material) {
+                {
+                    SortingDropdownMenu(
                         isSortedAscending = sortContactsAscending,
                         onChangeSorting = { sortContactsAscending = it },
-                        options = accountOptions
-                    )
-                }
-            )
-        },
-        bottomBar = {
-            MainSearchbar(
-                textFieldState = textFieldState,
-                isInSelectionMode = sweetSelectState.isInSelectionMode,
-                fab = GlassFab(
-                    icon = R.drawable.add,
-                    visible = isDefaultApp,
-                    onClick = { onNavigate(Screen.ContactEditor(null)) }
-                ),
-                selectedBar = {
-                    ContactsSelectedBar(
-                        modifier = Modifier.selfAlignHorizontally(),
-                        items = state.favorites + contacts.loadedContacts(),
-                        multiSelectState = sweetSelectState,
-                        onDeleteContacts = {
-                            val ids = sweetSelectState.selectedItems.map { it.id }
-                            onHandleContactsAction(ContactsAction.DeleteContacts(ids))
-                            sweetSelectState.clearSelected()
-                        },
-                        onToggleFavorite = {
-                            val selected = sweetSelectState.selectedItems.toList()
-                            onHandleContactsAction(ContactsAction.ToggleFavorite(selected))
-                            sweetSelectState.clearSelected()
+                        topContent = if (state.labelsToCount.isNotEmpty()) {
+                            {
+                                val labelsCount = state.labelsToCount.size + 1
+                                SelectableDropdownMenuItem(
+                                    selected = state.labelFilter == null,
+                                    onClick = {
+                                        onHandleContactsAction(ContactsAction.ChangeLabelFiltering(null))
+                                    },
+                                    shapes = MenuDefaults.itemShape(0, labelsCount),
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = painterResource(R.drawable.label),
+                                            contentDescription = null
+                                        )
+                                    },
+                                    text = { Text(stringResource(R.string.all)) }
+                                )
+                                state.labelsToCount.entries.forEachIndexed { index, (label, count) ->
+                                    SelectableDropdownMenuItem(
+                                        selected = state.labelFilter == label,
+                                        onClick = {
+                                            onHandleContactsAction(ContactsAction.ChangeLabelFiltering(label))
+                                        },
+                                        shapes = MenuDefaults.itemShape(index + 1, labelsCount),
+                                        leadingIcon = {
+                                            Icon(
+                                                painter = painterResource(R.drawable.label),
+                                                contentDescription = null
+                                            )
+                                        },
+                                        text = { Text(label) },
+                                        trailingContent = { Text(count.toString()) }
+                                    )
+                                }
+                            }
+                        } else null
+                    ) {
+                        state.accountsToCount.entries.forEachIndexed { index, (account, count) ->
+                            SelectableDropdownMenuItem(
+                                selected = state.accountFilter == account,
+                                onClick = {
+                                    onHandleContactsAction(
+                                        ContactsAction.ChangeAccountFiltering(account)
+                                    )
+                                },
+                                shapes = MenuDefaults.itemShape(index, state.accountsToCount.size),
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.contact),
+                                        contentDescription = null
+                                    )
+                                },
+                                text = { Text(account) },
+                                trailingContent = { Text(count.toString()) }
+                            )
                         }
-                    )
-                },
-                onNavigate = onNavigate
-            )
-        }
-    ) { paddingValues ->
+                    }
+                }
+            } else null,
+            fab = GlassFab(
+                icon = R.drawable.add,
+                visible = isDefaultApp,
+                onClick = { onNavigate(Screen.ContactEditor(null)) }
+            ),
+            selectedBar = {
+                ContactsSelectedBar(
+                    modifier = Modifier.selfAlignHorizontally(),
+                    items = state.favorites + contacts.loadedContacts(),
+                    multiSelectState = sweetSelectState,
+                    onDeleteContacts = {
+                        val ids = sweetSelectState.selectedItems.map { it.id }
+                        onHandleContactsAction(ContactsAction.DeleteContacts(ids))
+                        sweetSelectState.clearSelected()
+                    },
+                    onToggleFavorite = {
+                        val selected = sweetSelectState.selectedItems.toList()
+                        onHandleContactsAction(ContactsAction.ToggleFavorite(selected))
+                        sweetSelectState.clearSelected()
+                    }
+                )
+            },
+            onNavigate = onNavigate
+        )
+    }
+
+    val contactsContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
         if (!isDefaultApp) {
             Box(
                 modifier = Modifier
@@ -227,7 +298,7 @@ fun SharedTransitionScope.ContactsScreen(
                         contentPadding = paddingValues,
                         modifier = Modifier
                             .fillMaxSize()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
                     ) {
                         // selects the contact while in selection mode, opens it otherwise
                         val onContactClick: (CuteContact) -> Unit = { contact ->
@@ -317,6 +388,21 @@ fun SharedTransitionScope.ContactsScreen(
                 }
             }
         }
+    }
+
+    if (material) {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            bottomBar = contactsBottomBar,
+            content = contactsContent
+        )
+    } else {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            topBar = contactsTopBar,
+            bottomBar = contactsBottomBar,
+            content = contactsContent
+        )
     }
 }
 

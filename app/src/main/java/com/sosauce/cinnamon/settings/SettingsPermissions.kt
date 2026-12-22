@@ -57,6 +57,7 @@ import com.sosauce.cinnamon.core.ui.miuix.SettingsIconBadge
 import com.sosauce.cinnamon.core.ui.miuix.SettingsItem
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
 
 @Composable
@@ -122,7 +123,7 @@ fun SettingsPermissions() {
                 onContainer = styleColors().onPrimaryContainer,
                 action = styleColors().primary,
                 onAction = styleColors().onPrimary,
-                badgeShape = CircleShape,
+                badgeShape = if (isMaterial()) MaterialShapes.Cookie9Sided.toShape() else CircleShape,
                 onClick = {
                     val roleIntent = context.createDefaultDialerIntent()
                     if (roleIntent.action != null && roleIntent.action!!.isNotEmpty()) {
@@ -157,7 +158,7 @@ fun SettingsPermissions() {
                 onContainer = styleColors().onTertiaryContainer,
                 action = styleColors().tertiary,
                 onAction = styleColors().onTertiary,
-                badgeShape = CircleShape,
+                badgeShape = if (isMaterial()) MaterialShapes.Clover4Leaf.toShape() else CircleShape,
                 onClick = {
                     val intent = context.createDefaultSmsIntent()
                     if (intent.action?.isNotEmpty() == true) {

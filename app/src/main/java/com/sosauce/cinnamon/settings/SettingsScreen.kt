@@ -1,22 +1,48 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.sosauce.cinnamon.settings
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -29,20 +55,27 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.SettingsScreens
 import com.sosauce.cinnamon.app.navigation.navigateBack
 import com.sosauce.cinnamon.core.ui.components.AppIcon
+import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButton
 import com.sosauce.cinnamon.core.ui.miuix.MiuixPage
 import com.sosauce.cinnamon.core.ui.miuix.SettingsCardGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsClickable
 import com.sosauce.cinnamon.core.ui.navBackTransition
 import com.sosauce.cinnamon.core.ui.navForwardTransition
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.utils.GITHUB_RELEASES
 import com.sosauce.cinnamon.settings.components.SettingsNavigation
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import com.sosauce.cinnamon.core.ui.miuix.SettingsClickable
-import com.sosauce.cinnamon.core.ui.style.isMaterial
+import com.sosauce.nekobites.animations.rememberAnimatedShape
+import com.sosauce.nekobites.components.settings.AboutCard
+import com.sosauce.nekobites.components.settings.SettingsCard
+import com.sosauce.nekobites.components.settings.SettingsEntry
+import com.sosauce.nekobites.components.settings.SettingsPage
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Settings host. Every destination is a HyperOS page (Miuix Scaffold + collapsing large title).
+ * Settings host:
+ * - Material 3 Expressive: upstream NekoBites [AboutCard], animated [FeaturedCard], [SettingsCard],
+ *   and [SettingsPage] with floating [CuteNavigationButton].
+ * - ZeroUI: HyperOS [MiuixPage] with collapsing glass top bar.
  */
 @Composable
 fun SettingsScreen(
@@ -52,6 +85,65 @@ fun SettingsScreen(
     val backStack = rememberNavBackStack(SettingsScreens.Settings)
     val goBack: () -> Unit = {
         if (backStack.size == 1) onNavigateUp() else backStack.navigateBack()
+    }
+
+    if (isMaterial()) {
+        Scaffold(
+            bottomBar = { CuteNavigationButton(onNavigateUp = goBack) }
+        ) { paddingValues ->
+            NavDisplay(
+                backStack = backStack,
+                onBack = goBack,
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator()
+                ),
+                transitionSpec = { navForwardTransition() },
+                predictivePopTransitionSpec = { navBackTransition() },
+                popTransitionSpec = { navBackTransition() },
+                entryProvider = entryProvider {
+                    entry<SettingsScreens.Settings> {
+                        MaterialSettingsHome(
+                            backStack = backStack,
+                            contentPadding = paddingValues
+                        )
+                    }
+                    entry<SettingsScreens.Messages> {
+                        ScrollPage(paddingValues) { SettingsMessages() }
+                    }
+                    entry<SettingsScreens.Navigation> {
+                        ScrollPage(paddingValues) { SettingsNavigation() }
+                    }
+                    entry<SettingsScreens.Contacts> {
+                        ScrollPage(paddingValues) {
+                            SettingsContacts(onNavigateToBlocked = { backStack.add(SettingsScreens.Blocked) })
+                        }
+                    }
+                    entry<SettingsScreens.Blocked> {
+                        ScrollPage(paddingValues) { SettingsBlocked() }
+                    }
+                    entry<SettingsScreens.Phone> {
+                        ScrollPage(paddingValues) { SettingsPhone() }
+                    }
+                    entry<SettingsScreens.LookAndFeel> {
+                        ScrollPage(paddingValues) { SettingsLookAndFeel(onNavigateToGlobalChatTheme) }
+                    }
+                    entry<SettingsScreens.Behavior> {
+                        ScrollPage(paddingValues) { SettingsBehavior() }
+                    }
+                    entry<SettingsScreens.Permissions> {
+                        ScrollPage(paddingValues) { SettingsPermissions() }
+                    }
+                    entry<SettingsScreens.Backup> {
+                        ScrollPage(paddingValues) { SettingsBackup() }
+                    }
+                    entry<SettingsScreens.Privacy> {
+                        ScrollPage(paddingValues) { SettingsPrivacy() }
+                    }
+                }
+            )
+        }
+        return
     }
 
     NavDisplay(
@@ -110,6 +202,191 @@ fun SettingsScreen(
 }
 
 @Composable
+private fun ScrollPage(
+    contentPadding: PaddingValues,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    SettingsPage(
+        contentPadding = contentPadding,
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        content = content
+    )
+}
+
+@Composable
+private fun MaterialSettingsHome(
+    backStack: NavBackStack<NavKey>,
+    contentPadding: PaddingValues
+) {
+    val colors = MaterialTheme.colorScheme
+    val palettes = listOf(
+        colors.primary,
+        colors.secondary,
+        colors.tertiary
+    )
+    val entries = listOf(
+        SettingsEntry(
+            icon = R.drawable.palette,
+            name = stringResource(R.string.look_and_feel),
+            description = stringResource(R.string.look_and_feel_desc),
+            onClick = { backStack.add(SettingsScreens.LookAndFeel) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.navigation,
+            name = stringResource(R.string.navigation),
+            description = stringResource(R.string.navigation_desc),
+            onClick = { backStack.add(SettingsScreens.Navigation) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.message_rounded,
+            name = stringResource(R.string.messages),
+            description = stringResource(R.string.messages_settings_desc),
+            onClick = { backStack.add(SettingsScreens.Messages) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.contacts,
+            name = stringResource(R.string.contacts),
+            description = stringResource(R.string.contacts_settings_desc),
+            onClick = { backStack.add(SettingsScreens.Contacts) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.phone,
+            name = stringResource(R.string.phone),
+            description = stringResource(R.string.phone_settings_desc),
+            onClick = { backStack.add(SettingsScreens.Phone) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.security,
+            name = stringResource(R.string.privacy_security),
+            description = stringResource(R.string.privacy_security_desc),
+            onClick = { backStack.add(SettingsScreens.Privacy) }
+        ),
+        SettingsEntry(
+            icon = R.drawable.backup,
+            name = stringResource(R.string.backup_and_restore),
+            description = stringResource(R.string.backup_desc),
+            onClick = { backStack.add(SettingsScreens.Backup) }
+        )
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)
+            .padding(horizontal = 16.dp)
+    ) {
+        AboutCard(
+            icon = R.drawable.message_rounded,
+            appName = "Cinnamon",
+            updateLink = GITHUB_RELEASES
+        )
+        Spacer(Modifier.height(20.dp))
+        FeaturedCard(
+            icon = R.drawable.check,
+            title = stringResource(R.string.default_apps),
+            description = stringResource(R.string.permissions_desc),
+            onClick = { backStack.add(SettingsScreens.Permissions) }
+        )
+        Spacer(Modifier.height(20.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            entries.fastForEachIndexed { index, entry ->
+                val containerColor = palettes[index % palettes.size]
+                SettingsCard(
+                    entry = entry,
+                    isFirst = index == 0,
+                    isLast = index == entries.lastIndex,
+                    badgeContainer = containerColor
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FeaturedCard(
+    @DrawableRes icon: Int,
+    title: String,
+    description: String,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = com.sosauce.nekobites.helpers.rememberInteractionSource()
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f
+    )
+    val shape = rememberAnimatedShape(
+        condition = isPressed,
+        shapeA = MaterialShapes.Cookie9Sided,
+        shapeB = MaterialShapes.Circle
+    )
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerHigh,
+        contentColor = contentColorFor(colors.surfaceContainerHigh),
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(64.dp)
+                    .background(colors.secondaryContainer, shape)
+            ) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    tint = colors.onSecondaryContainer,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLargeEmphasized
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMediumEmphasized.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(colors.secondaryContainer, CircleShape)
+            ) {
+                Icon(
+                    painter = painterResource(com.sosauce.nekobites.R.drawable.arrow_right),
+                    contentDescription = null,
+                    tint = colors.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsSubPage(
     title: String,
     onNavigateUp: () -> Unit,
@@ -138,7 +415,6 @@ private fun SettingsHome(
 ) {
     val uriHandler = LocalUriHandler.current
     val colors = MiuixTheme.colorScheme
-    val material = isMaterial()
 
     val appearance = listOf(
         SettingsHomeEntry(
@@ -205,15 +481,13 @@ private fun SettingsHome(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = "Cinnamon",
-                        style = if (material) MaterialTheme.typography.headlineSmall
-                        else MiuixTheme.textStyles.title3,
+                        style = MiuixTheme.textStyles.title3,
                         fontWeight = FontWeight.Medium,
                         color = colors.onSurface
                     )
                     Text(
                         text = "${stringResource(R.string.version)} ${BuildConfig.VERSION_NAME}",
-                        style = if (material) MaterialTheme.typography.bodyMedium
-                        else MiuixTheme.textStyles.body2,
+                        style = MiuixTheme.textStyles.body2,
                         color = colors.onSurfaceVariantSummary
                     )
                 }

@@ -31,7 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonShapes
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -623,34 +623,24 @@ fun AlertDialog(
     }
 }
 
-/** Miuix floating action button (60dp circle with a soft shadow). */
+/** Floating action button: NekoBites [AnimatedFab] under Material 3 Expressive, liquid glass under ZeroUI. */
 @Composable
 fun AnimatedFab(
     onClick: () -> Unit,
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
-    containerColor: Color = MiuixTheme.colorScheme.primary,
+    containerColor: Color? = null,
     enabled: Boolean = true,
     contentDescription: String? = null
 ) {
-    val contentColor = when (containerColor) {
-        MiuixTheme.colorScheme.primary -> MiuixTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.contentColorFor(containerColor)
-            .takeIf { it != Color.Unspecified } ?: MiuixTheme.colorScheme.onSurface
-    }
     if (isMaterial()) {
-        FloatingActionButton(
-            onClick = { if (enabled) onClick() },
+        com.sosauce.nekobites.animations.AnimatedFab(
+            onClick = onClick,
+            icon = icon,
             modifier = modifier,
-            containerColor = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = contentColor
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = contentDescription,
-                modifier = Modifier.size(24.dp)
-            )
-        }
+            containerColor = containerColor ?: FloatingActionButtonDefaults.containerColor,
+            enabled = enabled
+        )
         return
     }
     // Same glass as the back button on the contact editor: refracting when the page records a
@@ -699,7 +689,7 @@ fun AnimatedFab(
     }
 }
 
-/** HyperOS styled loading container: a Miuix spinner while [isLoading]. */
+/** Loading container: NekoBites/Material 3 Expressive [LoadingIndicator] or Miuix spinner. */
 @Composable
 fun LoadingBox(
     isLoading: Boolean,
@@ -724,7 +714,7 @@ fun LoadingBox(
     }
 }
 
-/** HyperOS styled empty state. */
+/** Empty state: NekoBites [NoXFound] under Material 3 Expressive, HyperOS styled under ZeroUI. */
 @Composable
 fun NoXFound(
     @StringRes headlineText: Int,
@@ -732,6 +722,15 @@ fun NoXFound(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier
 ) {
+    if (isMaterial()) {
+        com.sosauce.nekobites.components.NoXFound(
+            modifier = modifier,
+            headlineText = headlineText,
+            bodyText = bodyText,
+            icon = icon
+        )
+        return
+    }
     val colors = MiuixTheme.colorScheme
     Column(
         modifier = modifier
@@ -755,15 +754,14 @@ fun NoXFound(
         Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(headlineText),
-            style = if (isMaterial()) MaterialTheme.typography.titleLargeEmphasized
-            else MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
+            style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Medium),
             color = colors.onSurface,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(bodyText),
-            style = if (isMaterial()) MaterialTheme.typography.bodyMedium else MiuixTheme.textStyles.body2,
+            style = MiuixTheme.textStyles.body2,
             color = colors.onSurfaceVariantSummary,
             textAlign = TextAlign.Center
         )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +24,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.insert
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -38,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +59,7 @@ import androidx.paging.compose.LazyPagingItems
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
+import com.sosauce.cinnamon.core.ui.components.buttons.LongClickButton
 import com.sosauce.cinnamon.core.ui.components.dialogs.ConfirmCallDialog
 import com.sosauce.cinnamon.core.ui.components.dialogs.PendingCall
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
@@ -142,15 +153,26 @@ fun SharedTransitionScope.DialerScreen(
         )
     }
 
+    val material = isMaterial()
+
     GlassScaffold(
         sharedTransitionScope = this,
         bottomBar = {
-            GlassDialpad(
-                textFieldState = textFieldState,
-                speedDials = state.speedDials,
-                onNavigateUp = onNavigateUp,
-                onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
-            )
+            if (material) {
+                MaterialDialpad(
+                    textFieldState = textFieldState,
+                    speedDials = state.speedDials,
+                    onNavigateUp = onNavigateUp,
+                    onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
+                )
+            } else {
+                GlassDialpad(
+                    textFieldState = textFieldState,
+                    speedDials = state.speedDials,
+                    onNavigateUp = onNavigateUp,
+                    onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
+                )
+            }
         }
     ) { paddingValues ->
         LoadingBox(
@@ -195,13 +217,30 @@ fun SharedTransitionScope.DialerScreen(
                                     )
                                 },
                                 leadingContent = {
-                                    // the same avatar the rest of the lists use, so the row reads as
-                                    // a contact row and follows the active style
-                                    DefaultContactIcon(
-                                        firstLetter = null,
-                                        color = styleColors().primaryContainer,
-                                        icon = R.drawable.add
-                                    )
+                                    if (material) {
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(start = 10.dp)
+                                                .size(50.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    shape = MaterialShapes.Cookie9Sided.toShape()
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.add),
+                                                contentDescription = null,
+                                                tint = contentColorFor(MaterialTheme.colorScheme.primary)
+                                            )
+                                        }
+                                    } else {
+                                        DefaultContactIcon(
+                                            firstLetter = null,
+                                            color = styleColors().primaryContainer,
+                                            icon = R.drawable.add
+                                        )
+                                    }
                                 }
                             ) {
                                 Text(
@@ -234,6 +273,177 @@ fun SharedTransitionScope.DialerScreen(
                         showNumber = true,
                         // the dialer is a separate tab: do not morph names with the contacts tab
                         sharedNameKey = "DIALER_" + SharedTransitionKeys.CONTACT_NAME
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Upstream Material 3 Expressive bottom dialpad sheet with morphing [LongClickButton] keys,
+ * wide expressive call [FilledIconButton], and vertical [AnimatedDialNumber] input.
+ */
+@Composable
+private fun MaterialDialpad(
+    textFieldState: TextFieldState,
+    speedDials: Map<Int, String> = emptyMap(),
+    onNavigateUp: () -> Unit,
+    onCall: (String) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val hasNumber = textFieldState.text.isNotEmpty()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            )
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(bottom = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp)
+                .clip(RoundedCornerShape(50.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(
+                onClick = onNavigateUp,
+                shapes = IconButtonDefaults.shapes()
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.back),
+                    contentDescription = stringResource(R.string.back)
+                )
+            }
+
+            AnimatedDialNumber(
+                number = textFieldState.text.toString(),
+                placeholder = stringResource(R.string.enter_number),
+                textStyle = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                ),
+                textColor = MaterialTheme.colorScheme.onSurface,
+                cursorColor = MaterialTheme.colorScheme.primary,
+                placeholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                onPaste = { pasted ->
+                    textFieldState.edit {
+                        replace(0, length, pasted)
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
+
+            IconButton(
+                onClick = { if (hasNumber) textFieldState.backspace() },
+                shapes = IconButtonDefaults.shapes(),
+                enabled = hasNumber
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.backspace),
+                    contentDescription = stringResource(R.string.backspace)
+                )
+            }
+        }
+
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 5.dp)
+            ) {
+                dialpadLayout.fastForEach { rowKeys ->
+                    Row(
+                        modifier = Modifier
+                            .padding(vertical = 5.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        rowKeys.fastForEach { number ->
+                            val letters = t9Map[number] ?: ""
+                            val speedDialNumber = number.toIntOrNull()?.let { speedDials[it] }
+                            val onLongClick = remember(speedDialNumber) {
+                                when {
+                                    letters == "+" -> {
+                                        { textFieldState.edit { insert(length, "+") } }
+                                    }
+
+                                    speedDialNumber != null -> {
+                                        {
+                                            if (textFieldState.text.isEmpty()) {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onCall(speedDialNumber)
+                                            } else {
+                                                textFieldState.edit {
+                                                    insert(textFieldState.text.length, number)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    else -> null
+                                }
+                            }
+
+                            LongClickButton(
+                                onClick = {
+                                    textFieldState.edit {
+                                        insert(textFieldState.text.length, number)
+                                    }
+                                },
+                                onLongClick = onLongClick,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(64.dp),
+                                contentPadding = ButtonDefaults.ContentPadding,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    contentColor = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                )
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = number,
+                                        style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                                            fontWeight = FontWeight.ExtraBold
+                                        )
+                                    )
+                                    if (letters.isNotEmpty()) {
+                                        Text(
+                                            text = letters,
+                                            style = MaterialTheme.typography.labelSmallEmphasized.copy(
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                FilledIconButton(
+                    onClick = { onCall(textFieldState.text.toString()) },
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .fillMaxWidth(0.5f)
+                        .align(Alignment.CenterHorizontally)
+                        .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)),
+                    enabled = textFieldState.text.isNotBlank()
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.call),
+                        contentDescription = stringResource(R.string.call)
                     )
                 }
             }
@@ -406,16 +616,6 @@ private fun GlassDialKey(
     onLongClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
-    if (isMaterial()) {
-        MaterialDialKey(
-            number = number,
-            letters = letters,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            modifier = modifier
-        )
-        return
-    }
     GlassPressableCard(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -443,56 +643,6 @@ private fun GlassDialKey(
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant
                 )
             }
-        }
-    }
-}
-
-/** Material 3 Expressive key: tonal container whose corners morph while pressed. */
-@Composable
-private fun MaterialDialKey(
-    number: String,
-    letters: String,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (isPressed) 14.dp else 30.dp,
-        label = "dialKeyCorner"
-    )
-    val shape = RoundedCornerShape(corner)
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier
-            .height(60.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-    ) {
-        Text(
-            text = number,
-            style = MaterialTheme.typography.headlineSmallEmphasized.copy(
-                fontWeight = FontWeight.ExtraBold
-            ),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        if (letters.isNotEmpty()) {
-            Text(
-                text = letters,
-                style = MaterialTheme.typography.labelSmallEmphasized.copy(
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

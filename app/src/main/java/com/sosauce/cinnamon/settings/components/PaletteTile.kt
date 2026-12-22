@@ -64,7 +64,7 @@ fun PaletteTile(
         label = displayLabel
     ) {
         DynamicMaterialExpressiveTheme(state = state, animate = true) {
-            val scheme = styleColors()
+            val scheme = MaterialTheme.colorScheme
             val quarters =
                 listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.primaryContainer)
             Canvas(Modifier

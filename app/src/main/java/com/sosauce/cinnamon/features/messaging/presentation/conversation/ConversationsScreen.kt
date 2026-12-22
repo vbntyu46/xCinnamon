@@ -66,6 +66,7 @@ import com.sosauce.nekobites.components.SelectOverlayAction
 import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.rememberMainTopBarScrollBehavior
 
 @Composable
@@ -97,59 +98,60 @@ fun SharedTransitionScope.ConversationsScreen(
         }
     }
 
-    GlassScaffold(
-        sharedTransitionScope = this,
-        topBar = {
-            MainGlassTopBar(
-                title = stringResource(R.string.messages),
-                isContentScrolled = listState.canScrollBackward,
-                scrollBehavior = scrollBehavior,
-                onNavigate = onNavigate
-            )
-        },
-        bottomBar = {
+    val material = isMaterial()
+    val conversationsTopBar: @Composable () -> Unit = {
+        MainGlassTopBar(
+            title = stringResource(R.string.messages),
+            isContentScrolled = listState.canScrollBackward,
+            scrollBehavior = scrollBehavior,
+            onNavigate = onNavigate
+        )
+    }
 
-            MainSearchbar(
-                textFieldState = textFieldState,
-                isInSelectionMode = sweetSelectState.isInSelectionMode,
-                fab = GlassFab(
-                    icon = R.drawable.add,
-                    visible = isDefaultSmsApp,
-                    onClick = { onNavigate(Screen.StartConversation) }
-                ),
-                selectedBar = {
-                    ConversationsSelectedBar(
-                        modifier = Modifier.selfAlignHorizontally(),
-                        // only what's loaded, see paging
-                        items = state.pinnedConversations + conversations.itemSnapshotList.items,
-                        multiSelectState = sweetSelectState,
-                        onDeleteConversations = {
-                            val threadIds = sweetSelectState.selectedItems.map { it.threadId }
-                            onHandleConversationsAction(
-                                ConversationsAction.DeleteConversations(threadIds)
-                            )
-                            sweetSelectState.clearSelected()
-                        },
-                        onArchiveThreads = {
-                            val threadIds = sweetSelectState.selectedItems.map { it.threadId }
-                            onHandleConversationsAction(
-                                ConversationsAction.ArchiveConversations(threadIds)
-                            )
-                            sweetSelectState.clearSelected()
-                        },
-                        onPinThreads = {
-                            val threadIds = sweetSelectState.selectedItems.map { it.threadId }
-                            onHandleConversationsAction(
-                                ConversationsAction.PinConversations(threadIds)
-                            )
-                            sweetSelectState.clearSelected()
-                        }
-                    )
-                },
-                onNavigate = onNavigate
-            )
-        }
-    ) { paddingValues ->
+    val conversationsBottomBar: @Composable () -> Unit = {
+        MainSearchbar(
+            textFieldState = textFieldState,
+            isInSelectionMode = sweetSelectState.isInSelectionMode,
+            sharedTransitionScope = this,
+            fab = GlassFab(
+                icon = R.drawable.add,
+                visible = isDefaultSmsApp,
+                onClick = { onNavigate(Screen.StartConversation) }
+            ),
+            selectedBar = {
+                ConversationsSelectedBar(
+                    modifier = Modifier.selfAlignHorizontally(),
+                    // only what's loaded, see paging
+                    items = state.pinnedConversations + conversations.itemSnapshotList.items,
+                    multiSelectState = sweetSelectState,
+                    onDeleteConversations = {
+                        val threadIds = sweetSelectState.selectedItems.map { it.threadId }
+                        onHandleConversationsAction(
+                            ConversationsAction.DeleteConversations(threadIds)
+                        )
+                        sweetSelectState.clearSelected()
+                    },
+                    onArchiveThreads = {
+                        val threadIds = sweetSelectState.selectedItems.map { it.threadId }
+                        onHandleConversationsAction(
+                            ConversationsAction.ArchiveConversations(threadIds)
+                        )
+                        sweetSelectState.clearSelected()
+                    },
+                    onPinThreads = {
+                        val threadIds = sweetSelectState.selectedItems.map { it.threadId }
+                        onHandleConversationsAction(
+                            ConversationsAction.PinConversations(threadIds)
+                        )
+                        sweetSelectState.clearSelected()
+                    }
+                )
+            },
+            onNavigate = onNavigate
+        )
+    }
+
+    val conversationsContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
         if (!isDefaultSmsApp) {
             Box(
                 modifier = Modifier
@@ -181,7 +183,7 @@ fun SharedTransitionScope.ConversationsScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
+                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
                         contentPadding = paddingValues,
                         state = listState
                     ) {
@@ -221,6 +223,21 @@ fun SharedTransitionScope.ConversationsScreen(
                 }
             }
         }
+    }
+
+    if (material) {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            bottomBar = conversationsBottomBar,
+            content = conversationsContent
+        )
+    } else {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            topBar = conversationsTopBar,
+            bottomBar = conversationsBottomBar,
+            content = conversationsContent
+        )
     }
 }
 

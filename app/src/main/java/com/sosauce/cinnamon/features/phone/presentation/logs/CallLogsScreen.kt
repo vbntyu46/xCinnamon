@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -52,6 +55,7 @@ import com.sosauce.cinnamon.core.ui.components.SelectedBarActions
 import com.sosauce.cinnamon.core.ui.components.SelectedBarSurface
 import com.sosauce.cinnamon.core.ui.components.dialogs.ConfirmCallDialog
 import com.sosauce.cinnamon.core.ui.components.dialogs.PendingCall
+import com.sosauce.cinnamon.core.ui.components.menus.SortingDropdownMenu
 import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
 import com.sosauce.cinnamon.core.ui.glass.GlassMenuItem
@@ -69,6 +73,7 @@ import com.sosauce.cinnamon.features.phone.domain.CallTrigger
 import com.sosauce.cinnamon.features.phone.domain.CuteCallLog
 import com.sosauce.cinnamon.setup.SetupDefaultDialerScreen
 import com.sosauce.sweetselect.rememberSweetSelectState
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.rememberMainTopBarScrollBehavior
 
 private val callLogFilters = listOf(
@@ -153,58 +158,83 @@ fun SharedTransitionScope.CallLogsScreen(
         )
     }
 
-    GlassScaffold(
-        sharedTransitionScope = this,
-        topBar = {
-            MainGlassTopBar(
-                title = stringResource(R.string.calls),
-                isContentScrolled = listState.canScrollBackward,
-                scrollBehavior = scrollBehavior,
-                onNavigate = onNavigate,
-                actions = {
-                    GlassSortingMenu(
+    val material = isMaterial()
+    val callLogsTopBar: @Composable () -> Unit = {
+        MainGlassTopBar(
+            title = stringResource(R.string.calls),
+            isContentScrolled = listState.canScrollBackward,
+            scrollBehavior = scrollBehavior,
+            onNavigate = onNavigate,
+            actions = {
+                GlassSortingMenu(
+                    isSortedAscending = sortLogsAscending,
+                    onChangeSorting = { sortLogsAscending = it },
+                    options = filterOptions
+                )
+            }
+        )
+    }
+
+    val callLogsBottomBar: @Composable () -> Unit = {
+        MainSearchbar(
+            textFieldState = textFieldState,
+            isInSelectionMode = sweetSelectState.isInSelectionMode,
+            sharedTransitionScope = this,
+            sortingMenu = if (material) {
+                {
+                    SortingDropdownMenu(
                         isSortedAscending = sortLogsAscending,
-                        onChangeSorting = { sortLogsAscending = it },
-                        options = filterOptions
-                    )
-                }
-            )
-        },
-        bottomBar = {
-            MainSearchbar(
-                textFieldState = textFieldState,
-                isInSelectionMode = sweetSelectState.isInSelectionMode,
-                // dialing has its own tab, see Screen.Dialer
-                fab = null,
-                selectedBar = {
-                    // loaded logs only
-                    val items = callLogs.itemSnapshotList.items.mapNotNull {
-                        (it as? CallLogsListItem.Log)?.log
-                    }
-                    SelectedBarSurface(
-                        modifier = Modifier.selfAlignHorizontally(),
-                        items = items,
-                        multiSelectState = sweetSelectState
+                        onChangeSorting = { sortLogsAscending = it }
                     ) {
-                        SelectedBarActions(
-                            actions = listOf(
-                                SelectedBarAction(
-                                    icon = R.drawable.delete_filled,
-                                    tint = styleError(),
-                                    onClick = {
-                                        val logs = sweetSelectState.selectedItems.map { it.id }
-                                        // the selection is kept until the deletion is confirmed
-                                        if (logs.isNotEmpty()) pendingDeletion = logs
-                                    }
-                                )
+                        callLogFilters.forEach { (filter, text) ->
+                            SelectableDropdownMenuItem(
+                                selected = filter == state.filter,
+                                onClick = {
+                                    onHandleCallLogsActions(
+                                        CallLogsAction.ChangeFilter(filter)
+                                    )
+                                },
+                                shapes = MenuDefaults.itemShapes(),
+                                text = {
+                                    Text(text = stringResource(text))
+                                }
+                            )
+                        }
+                    }
+                }
+            } else null,
+            // dialing has its own tab, see Screen.Dialer
+            fab = null,
+            selectedBar = {
+                // loaded logs only
+                val items = callLogs.itemSnapshotList.items.mapNotNull {
+                    (it as? CallLogsListItem.Log)?.log
+                }
+                SelectedBarSurface(
+                    modifier = Modifier.selfAlignHorizontally(),
+                    items = items,
+                    multiSelectState = sweetSelectState
+                ) {
+                    SelectedBarActions(
+                        actions = listOf(
+                            SelectedBarAction(
+                                icon = R.drawable.delete_filled,
+                                tint = styleError(),
+                                onClick = {
+                                    val logs = sweetSelectState.selectedItems.map { it.id }
+                                    // the selection is kept until the deletion is confirmed
+                                    if (logs.isNotEmpty()) pendingDeletion = logs
+                                }
                             )
                         )
-                    }
-                },
-                onNavigate = onNavigate
-            )
-        }
-    ) { paddingValues ->
+                    )
+                }
+            },
+            onNavigate = onNavigate
+        )
+    }
+
+    val callLogsContent: @Composable (PaddingValues) -> Unit = { paddingValues ->
         if (!isDefaultDialer) {
             Box(
                 modifier = Modifier
@@ -240,7 +270,7 @@ fun SharedTransitionScope.CallLogsScreen(
                         contentPadding = paddingValues,
                         modifier = Modifier
                             .fillMaxSize()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
                     ) {
                         item(LazyListKeys.VOICEMAIL) {
                             GlassPillButton(
@@ -329,5 +359,20 @@ fun SharedTransitionScope.CallLogsScreen(
             }
         }
     }
-}
+    }
+
+    if (material) {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            bottomBar = callLogsBottomBar,
+            content = callLogsContent
+        )
+    } else {
+        GlassScaffold(
+            sharedTransitionScope = this,
+            topBar = callLogsTopBar,
+            bottomBar = callLogsBottomBar,
+            content = callLogsContent
+        )
+    }
 }

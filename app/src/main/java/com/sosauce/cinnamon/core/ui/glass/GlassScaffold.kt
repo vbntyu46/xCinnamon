@@ -53,11 +53,26 @@ fun GlassScaffold(
     sharedTransitionScope: SharedTransitionScope? = null,
     content: @Composable (PaddingValues) -> Unit
 ) {
+    if (isMaterial()) {
+        androidx.compose.material3.Scaffold(
+            modifier = modifier,
+            topBar = topBar,
+            bottomBar = bottomBar,
+            snackbarHost = snackbarHost,
+            floatingActionButton = floatingActionButton,
+            floatingActionButtonPosition = floatingActionButtonPosition,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            contentWindowInsets = contentWindowInsets,
+            content = content
+        )
+        return
+    }
+
     // One recording per page (Kyant backdrop): every liquid bar/button refracts it.
     // Below Android 13 there is no RuntimeShader -> no recording, opaque fallbacks.
-    // Material 3 style: no recording at all, bars are opaque Material surfaces.
     val liquidBackdrop =
-        if (!isMaterial() && isLiquidGlassSupported()) rememberLiquidLayerBackdrop() else null
+        if (isLiquidGlassSupported()) rememberLiquidLayerBackdrop() else null
     // During navigation, shared elements (contact rows, avatars…) are drawn in the
     // SharedTransitionLayout overlay, i.e. above everything that is not in it — including the glass
     // bars. Put the bars in that overlay too, one level higher, so list items fly UNDER them.

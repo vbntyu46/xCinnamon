@@ -1,20 +1,14 @@
 package com.sosauce.cinnamon.features.phone.presentation.dialer
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -41,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -62,22 +55,18 @@ import kotlinx.coroutines.launch
 /** Characters that make sense in a dialed number (pasted text is filtered with it). */
 private val DIALABLE = Regex("[^0-9+*#,;]")
 
-/** How long a digit takes to join / leave the number, and how it behaves. */
-private const val DIGIT_MILLIS = 190
-private const val DIGIT_FADE_MILLIS = DIGIT_MILLIS / 2
+/** Delay before dropping a retired cell so its vertical exit slide finishes cleanly. */
+private const val RETIRE_DELAY_MILLIS = 350L
 
 /**
- * Dialed number with an animation per digit and an animated cursor:
+ * Dialed number using the same vertical digit slide animation as `AnimatedCounter`
+ * (used in DM conversation search):
  *
- * - every new digit fades in, rises from below, unfolds horizontally and pops slightly (spring),
- * - every removed digit flies up, folds away and fades out, and the rest of the number slides
- *   into the space it leaves,
- * - the caret blinks after the last digit, stays solid while you type and pops (it stretches
- *   sideways and grows a little) on every added or removed digit, so it tracks the edits,
- * - the text shrinks for long numbers so they keep fitting,
+ * - adding digits slides them vertically up from below (`slideInVertically { it } togetherWith slideOutVertically { -it }`);
+ * - removing digits slides them vertically down out of view (`slideInVertically { -it } togetherWith slideOutVertically { it }`);
+ * - replacing digits (paste) rolls changed slots vertically in place;
+ * - text shrinks smoothly for long numbers and scrolls to keep the end visible;
  * - long press pastes a number from the clipboard.
- *
- * It only displays [number]: the ViewModel's TextFieldState stays the single source of truth.
  */
 @Composable
 fun AnimatedDialNumber(
@@ -95,9 +84,8 @@ fun AnimatedDialNumber(
     val scope = rememberCoroutineScope()
     val latestOnPaste by rememberUpdatedState(onPaste)
     val scrollState = rememberScrollState()
-    val digits = remember { DialedDigits() }
+    val digits = remember { DialedDigits(number) }
 
-    // mirror the typed number into cells that survive their own removal, so deleted digits can animate out
     LaunchedEffect(number) {
         digits.sync(number, scope)
     }
@@ -113,9 +101,8 @@ fun AnimatedDialNumber(
         label = "dialFontSize"
     )
     val style = textStyle.copy(fontSize = fontSize.sp, color = textColor)
-    val cursorHeight = with(LocalDensity.current) { (fontSize * 1.15f).sp.toDp() }
+    val slotHeight = with(LocalDensity.current) { (fontSize * 1.15f).sp.toDp() }
 
-    // keep the last digit (and the cursor) in view for very long input
     LaunchedEffect(number.length) {
         scrollState.animateScrollTo(scrollState.maxValue)
     }
@@ -128,9 +115,6 @@ fun AnimatedDialNumber(
             .semantics { contentDescription = number.ifEmpty { placeholder } }
             .pointerInput(Unit) {
                 detectTapGestures(
-                    // the field is drawn over the contact list, and with no tap handler the gesture
-                    // stayed unconsumed: a tap on the background beside the digits fell through and
-                    // opened the row behind it. swallow it here so the field owns its whole area
                     onTap = { },
                     onLongPress = {
                         scope.launch {
@@ -156,7 +140,7 @@ fun AnimatedDialNumber(
                 BlinkingCursor(
                     trigger = number,
                     color = cursorColor,
-                    height = cursorHeight
+                    height = slotHeight
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
@@ -169,73 +153,115 @@ fun AnimatedDialNumber(
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .horizontalScroll(scrollState)
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
+                modifier = Modifier.horizontalScroll(scrollState)
             ) {
                 digits.cells.forEach { cell ->
-                    // a stable id per digit: the cell stays composed while it animates out
                     key(cell.id) {
-                        AnimatedDigit(cell = cell, style = style)
+                        AnimatedDigit(
+                            cell = cell,
+                            style = style,
+                            slotHeight = slotHeight
+                        )
                     }
                 }
                 Spacer(Modifier.width(2.dp))
                 BlinkingCursor(
                     trigger = number,
                     color = cursorColor,
-                    height = cursorHeight
+                    height = slotHeight
                 )
             }
         }
     }
 }
 
-/**
- * One digit of the dialed number. Visible while it belongs to the number, then animates out
- * (it keeps its slot in the row until the exit is over, so the neighbours slide after it).
- */
-private class DigitCell(val id: Int, val char: Char) {
-    var visible by mutableStateOf(true)
-        private set
+private class DigitCell(
+    val id: Int,
+    initialChar: Char?,
+    targetChar: Char?,
+    isIncreasing: Boolean = true
+) {
+    var displayedChar by mutableStateOf(initialChar)
+    var targetChar by mutableStateOf(targetChar)
+    var isIncreasing by mutableStateOf(isIncreasing)
+
+    val isActive: Boolean
+        get() = targetChar != null
+
+    fun replaceWith(char: Char, increasing: Boolean) {
+        isIncreasing = increasing
+        targetChar = char
+        displayedChar = char
+    }
 
     fun retire() {
-        visible = false
+        isIncreasing = false
+        targetChar = null
+        displayedChar = null
     }
 }
 
-/**
- * The animated cells behind the dialed number. [cells] always holds one visible cell per character
- * of the last synced number (plus the ones still animating out), so the row can animate both ways.
- *
- * A retired cell is dropped once its exit animation had time to finish: [AnimatedVisibility] has no
- * "exited" callback, so the timing is tracked here instead of in the layout.
- */
-private class DialedDigits {
+private class DialedDigits(initial: String) {
     val cells = mutableStateListOf<DigitCell>()
-    private var number = ""
+    private var number = initial
     private var nextId = 0
+
+    init {
+        initial.forEach { ch ->
+            cells.add(DigitCell(id = nextId++, initialChar = ch, targetChar = ch))
+        }
+    }
 
     fun sync(target: String, scope: CoroutineScope) {
         if (target == number) return
 
+        val activeCells = cells.filter { it.isActive }
+        val increasing = target.length >= number.length
+
         when {
-            // digits were appended (typing, pasting onto an empty field)
-            target.startsWith(number) ->
-                target.substring(number.length).forEach { cells.add(DigitCell(nextId++, it)) }
+            // Appending digits at the end
+            target.startsWith(number) -> {
+                target.substring(number.length).forEach { ch ->
+                    cells.add(
+                        DigitCell(
+                            id = nextId++,
+                            initialChar = null,
+                            targetChar = ch,
+                            isIncreasing = true
+                        )
+                    )
+                }
+            }
 
-            // digits were removed from the end (backspace)
-            number.startsWith(target) ->
-                retire(cells.filter { it.visible }.takeLast(number.length - target.length), scope)
+            // Deleting digits from the end (backspace)
+            number.startsWith(target) -> {
+                val removeCount = number.length - target.length
+                retire(activeCells.takeLast(removeCount), scope)
+            }
 
-            // the number was replaced (paste over existing digits, clearing it)
+            // Replacing the number (paste / edit): roll overlapping positions vertically in place
             else -> {
-                retire(cells.toList(), scope)
-                target.forEach { cells.add(DigitCell(nextId++, it)) }
+                val common = minOf(activeCells.size, target.length)
+                for (i in 0 until common) {
+                    val cell = activeCells[i]
+                    if (cell.targetChar != target[i]) {
+                        cell.replaceWith(target[i], increasing = increasing)
+                    }
+                }
+                if (target.length > activeCells.size) {
+                    for (i in activeCells.size until target.length) {
+                        cells.add(
+                            DigitCell(
+                                id = nextId++,
+                                initialChar = null,
+                                targetChar = target[i],
+                                isIncreasing = true
+                            )
+                        )
+                    }
+                } else if (target.length < activeCells.size) {
+                    retire(activeCells.drop(target.length), scope)
+                }
             }
         }
         number = target
@@ -245,7 +271,7 @@ private class DialedDigits {
         if (doomed.isEmpty()) return
         doomed.forEach { it.retire() }
         scope.launch {
-            delay(DIGIT_MILLIS + 80L)
+            delay(RETIRE_DELAY_MILLIS)
             doomed.forEach { cells.remove(it) }
         }
     }
@@ -254,60 +280,37 @@ private class DialedDigits {
 @Composable
 private fun AnimatedDigit(
     cell: DigitCell,
-    style: TextStyle
+    style: TextStyle,
+    slotHeight: Dp
 ) {
-    AnimatedVisibility(
-        visible = cell.visible,
-        enter = expandHorizontally(
-            animationSpec = tween(durationMillis = DIGIT_MILLIS, easing = FastOutSlowInEasing)
-        ) +
-                fadeIn(animationSpec = tween(durationMillis = DIGIT_FADE_MILLIS)) +
-                slideInVertically(
-                    animationSpec = tween(durationMillis = DIGIT_MILLIS, easing = FastOutSlowInEasing)
-                ) { it / 2 },
-        exit = shrinkHorizontally(
-            animationSpec = tween(durationMillis = DIGIT_MILLIS, easing = FastOutSlowInEasing),
-            shrinkTowards = Alignment.Start
-        ) +
-                fadeOut(animationSpec = tween(durationMillis = DIGIT_FADE_MILLIS)) +
-                slideOutVertically(
-                    animationSpec = tween(durationMillis = DIGIT_MILLIS, easing = FastOutSlowInEasing)
-                ) { -it / 2 },
-        label = "dialDigit"
-    ) {
-        // the springy pop on top of the layout animation
-        val pop = remember { Animatable(0f) }
-        LaunchedEffect(cell.visible) {
-            if (cell.visible) {
-                pop.snapTo(0f)
-                pop.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                )
-            }
-        }
+    LaunchedEffect(cell.id, cell.targetChar) {
+        cell.displayedChar = cell.targetChar
+    }
 
-        Text(
-            text = cell.char.toString(),
-            style = style,
-            maxLines = 1,
-            modifier = Modifier.graphicsLayer {
-                val p = pop.value
-                val scale = 0.6f + 0.4f * p
-                scaleX = scale
-                scaleY = scale
+    AnimatedContent(
+        targetState = cell.displayedChar,
+        transitionSpec = {
+            if (cell.isIncreasing) {
+                slideInVertically { it } togetherWith slideOutVertically { -it }
+            } else {
+                slideInVertically { -it } togetherWith slideOutVertically { it }
             }
-        )
+        },
+        label = "dialDigit"
+    ) { char ->
+        if (char != null) {
+            Text(
+                text = char.toString(),
+                style = style,
+                maxLines = 1
+            )
+        } else {
+            Spacer(Modifier.height(slotHeight))
+        }
     }
 }
 
-/**
- * Text caret: solid while [trigger] keeps changing, then blinks (smooth fade). On every added or
- * removed digit it stretches sideways and grows a touch, so it reads as moving with the number.
- */
+/** Smoothly blinking text caret (solid while typing, no bounce/stretch). */
 @Composable
 private fun BlinkingCursor(
     trigger: Any,
@@ -315,18 +318,9 @@ private fun BlinkingCursor(
     height: Dp
 ) {
     val cursorAlpha = remember { Animatable(1f) }
-    val pop = remember { Animatable(0f) }
 
     LaunchedEffect(trigger) {
         cursorAlpha.snapTo(1f)
-        pop.snapTo(0f)
-        launch {
-            pop.animateTo(1f, tween(80, easing = FastOutSlowInEasing))
-            pop.animateTo(
-                0f,
-                spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)
-            )
-        }
         delay(500)
         while (true) {
             cursorAlpha.animateTo(0f, tween(durationMillis = 380, easing = LinearEasing))
@@ -337,12 +331,7 @@ private fun BlinkingCursor(
 
     Box(
         modifier = Modifier
-            .graphicsLayer {
-                transformOrigin = TransformOrigin(0.5f, 0.5f)
-                alpha = cursorAlpha.value
-                scaleX = 1f + 0.9f * pop.value
-                scaleY = 1f + 0.18f * pop.value
-            }
+            .graphicsLayer { alpha = cursorAlpha.value }
             .size(width = 2.dp, height = height)
             .background(color, RoundedCornerShape(1.dp))
     )

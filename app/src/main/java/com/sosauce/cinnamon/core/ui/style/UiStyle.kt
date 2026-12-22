@@ -18,8 +18,8 @@ import androidx.datastore.preferences.core.edit
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.PreferencesKeys
 import com.sosauce.cinnamon.core.datastore.dataStore
+import com.sosauce.cinnamon.core.datastore.updateCachedPreferences
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
 /** Active component family of the whole app. */
@@ -52,14 +52,15 @@ fun isMaterial(): Boolean = LocalUiStyle.current == UiStyle.Material3
  */
 fun Context.readUiStyleBlocking(): UiStyle = runCatching {
     runBlocking {
-        dataStore.data
-            .map { UiStyle.fromKey(it[PreferencesKeys.UI_STYLE]) }
-            .first()
+        val prefs = dataStore.data.first()
+        updateCachedPreferences(prefs)
+        UiStyle.fromKey(prefs[PreferencesKeys.UI_STYLE])
     }
 }.getOrDefault(UiStyle.Default)
 
 suspend fun Context.saveUiStyle(style: UiStyle) {
-    dataStore.edit { it[PreferencesKeys.UI_STYLE] = style.key }
+    val updated = dataStore.edit { it[PreferencesKeys.UI_STYLE] = style.key }
+    updateCachedPreferences(updated)
 }
 
 /**
