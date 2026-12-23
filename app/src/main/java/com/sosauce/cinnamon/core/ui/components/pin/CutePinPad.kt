@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +34,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.glass.GlassPressableCard
-import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidButton
 import com.sosauce.cinnamon.core.ui.glass.liquid.LocalLiquidBackdrop
 import com.sosauce.cinnamon.core.ui.glass.liquid.blockStrayTouches
 import com.sosauce.cinnamon.core.ui.glass.liquid.liquidGlass
@@ -235,21 +232,15 @@ fun CutePinPad(
                 )
             }
             val confirmEnabled = enabled && canConfirm
-            LiquidButton(
+            GlassPinKey(
                 onClick = onConfirm,
-                enabled = confirmEnabled,
-                tint = if (confirmEnabled) MiuixTheme.colorScheme.primary else Color.Unspecified,
-                minHeight = 60.dp,
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(60.dp)
+                enabled = confirmEnabled
             ) {
                 Icon(
                     painter = painterResource(R.drawable.check),
                     contentDescription = stringResource(R.string.confirm),
                     tint = if (confirmEnabled) {
-                        MiuixTheme.colorScheme.onPrimary
+                        MiuixTheme.colorScheme.primary
                     } else {
                         MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
