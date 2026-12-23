@@ -34,7 +34,9 @@ import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
 import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
 import com.sosauce.cinnamon.core.ui.miuix.SettingsSwitch
 import org.koin.androidx.compose.koinViewModel
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SettingsPrivacy() {
@@ -143,6 +145,7 @@ private fun FullScreenPinDialog(
     onDismissRequest: () -> Unit,
     content: @Composable (footer: @Composable () -> Unit) -> Unit
 ) {
+    val background = if (isMaterial()) MaterialTheme.colorScheme.background else MiuixTheme.colorScheme.surface
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
@@ -151,14 +154,14 @@ private fun FullScreenPinDialog(
         )
     ) {
         Surface(
-            color = styleColors().background,
+            color = background,
             modifier = Modifier.fillMaxSize()
         ) {
             content {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 15.dp, vertical = 8.dp)
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
                 ) {
                     CuteNavigationButtonSurface(onNavigateUp = onDismissRequest)
                 }

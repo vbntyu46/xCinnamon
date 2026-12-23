@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,8 +32,15 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import com.kyant.backdrop.backdrops.layerBackdrop as pinLayerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop as rememberPinLayerBackdrop
 import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidButton
+import com.sosauce.cinnamon.core.ui.glass.liquid.LocalLiquidBackdrop
+import com.sosauce.cinnamon.core.ui.glass.liquid.isLiquidGlassSupported
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -300,74 +308,90 @@ private fun PinEntryLayout(
     aboveKeypad: @Composable ColumnScope.() -> Unit = {},
     footer: @Composable ColumnScope.() -> Unit = {}
 ) {
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .systemBarsPadding()
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
+    val material = isMaterial()
+    val background = if (material) MaterialTheme.colorScheme.background else MiuixTheme.colorScheme.surface
+    val pinBackdrop = if (!material && isLiquidGlassSupported()) rememberPinLayerBackdrop() else null
+
+    Box(modifier = modifier.fillMaxSize()) {
+        // Record the page background behind the glass keypad and glass back button so
+        // Kyant liquid glass refracts cleanly without self-sampling.
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        ) {
-            Spacer(Modifier.weight(1f))
-            AnimatedContent(
-                targetState = title to description,
-                transitionSpec = { fadeIn() togetherWith fadeOut() }
-            ) { (title, description) ->
-                CuteHero(
-                    icon = R.drawable.lock_filled,
-                    title = title,
-                    description = description,
-                    size = 96.dp
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-            CutePinDots(
-                length = pinLength,
-                maxLength = AppLockManager.MAX_PIN_LENGTH
-            )
-            Box(
-                contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .then(if (pinBackdrop != null) Modifier.pinLayerBackdrop(pinBackdrop) else Modifier)
+                .background(background)
+        )
+        CompositionLocalProvider(LocalLiquidBackdrop provides pinBackdrop) {
+            BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 40.dp)
+                    .fillMaxSize()
+                    .systemBarsPadding()
             ) {
-                this@Column.AnimatedVisibility(
-                    visible = message != null,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = maxHeight)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
                 ) {
-                    message?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMediumEmphasized.copy(
-                                color = styleColors().error,
-                                textAlign = TextAlign.Center
-                            )
+                    Spacer(Modifier.weight(1f))
+                    AnimatedContent(
+                        targetState = title to description,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() }
+                    ) { (title, description) ->
+                        CuteHero(
+                            icon = R.drawable.lock_filled,
+                            title = title,
+                            description = description,
+                            size = 96.dp
                         )
                     }
+                    Spacer(Modifier.height(24.dp))
+                    CutePinDots(
+                        length = pinLength,
+                        maxLength = AppLockManager.MAX_PIN_LENGTH
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 40.dp)
+                    ) {
+                        this@Column.AnimatedVisibility(
+                            visible = message != null,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            message?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodyMediumEmphasized.copy(
+                                        color = styleColors().error,
+                                        textAlign = TextAlign.Center
+                                    )
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        aboveKeypad()
+                        CutePinPad(
+                            onDigit = onDigit,
+                            onDelete = onDelete,
+                            onConfirm = onConfirm,
+                            enabled = padEnabled,
+                            canDelete = pinLength > 0,
+                            canConfirm = canConfirm
+                        )
+                        footer()
+                    }
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                aboveKeypad()
-                CutePinPad(
-                    onDigit = onDigit,
-                    onDelete = onDelete,
-                    onConfirm = onConfirm,
-                    enabled = padEnabled,
-                    canDelete = pinLength > 0,
-                    canConfirm = canConfirm
-                )
-                footer()
             }
         }
     }

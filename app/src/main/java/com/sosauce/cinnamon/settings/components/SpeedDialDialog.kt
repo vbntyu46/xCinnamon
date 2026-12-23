@@ -4,23 +4,20 @@ package com.sosauce.cinnamon.settings.components
 
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +36,14 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.ui.components.buttons.CuteNavigationButton
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItemDefaults
+import com.sosauce.cinnamon.core.ui.glass.GlassScaffold
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
+import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
+import com.sosauce.cinnamon.core.ui.miuix.NoXFound
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
+import com.sosauce.cinnamon.core.ui.style.isMaterial
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.contacts.presentation.ContactListItem
@@ -47,9 +52,8 @@ import com.sosauce.cinnamon.features.contacts.presentation.components.FavoriteCo
 import com.sosauce.cinnamon.features.contacts.presentation.components.dialogs.NumberPickerDialog
 import com.sosauce.cinnamon.features.contacts.presentation.contactsList
 import com.sosauce.cinnamon.settings.SpeedDialViewModel
-import com.sosauce.nekobites.components.LoadingBox
-import com.sosauce.nekobites.components.NoXFound
 import org.koin.androidx.compose.koinViewModel
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SpeedDialDialog(
@@ -58,6 +62,13 @@ fun SpeedDialDialog(
     val viewModel = koinViewModel<SpeedDialViewModel>()
     val speedDials by viewModel.speedDials.collectAsStateWithLifecycle()
     var pickingDigit by remember { mutableStateOf<Int?>(null) }
+    val material = isMaterial()
+    val colors = styleColors()
+    val rowBackground = if (material) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MiuixTheme.colorScheme.secondaryContainer
+    }
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
@@ -78,6 +89,7 @@ fun SpeedDialDialog(
         },
         text = {
             Column(
+                verticalArrangement = Arrangement.spacedBy(if (material) 0.dp else 2.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 (1..9).forEach { digit ->
@@ -85,10 +97,11 @@ fun SpeedDialDialog(
                     CuteListItem(
                         onClick = { pickingDigit = digit },
                         shape = CuteListItemDefaults.getItemShape(digit - 1, 9),
-                        backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        backgroundColor = rowBackground,
                         leadingContent = {
                             Text(
                                 text = "$digit.",
+                                color = colors.onSurface,
                                 modifier = Modifier.padding(start = 10.dp)
                             )
                         },
@@ -100,7 +113,8 @@ fun SpeedDialDialog(
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.close),
-                                        contentDescription = stringResource(R.string.unassign_speed_dial)
+                                        contentDescription = stringResource(R.string.unassign_speed_dial),
+                                        tint = colors.onSurfaceVariant
                                     )
                                 }
                             }
@@ -111,11 +125,7 @@ fun SpeedDialDialog(
                                 ?: speedDial?.number?.beautifyNumber()
                                 ?: stringResource(R.string.not_assigned),
                             style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = if (speedDial == null) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            color = if (speedDial == null) colors.onSurfaceVariant else colors.onSurface,
                             maxLines = 1,
                             modifier = Modifier.basicMarquee()
                         )
@@ -123,7 +133,7 @@ fun SpeedDialDialog(
                             Text(
                                 text = speedDial.number.beautifyNumber(),
                                 style = MaterialTheme.typography.bodyMediumEmphasized,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = colors.onSurfaceVariant,
                                 maxLines = 1,
                                 modifier = Modifier.basicMarquee()
                             )
@@ -154,6 +164,11 @@ private fun SpeedDialContactPicker(
     val state by contactsViewModel.state.collectAsStateWithLifecycle()
     val contacts = contactsViewModel.contacts.collectAsLazyPagingItems()
     var numberPickerContact by remember { mutableStateOf<CuteContact?>(null) }
+    val background = if (isMaterial()) {
+        MaterialTheme.colorScheme.background
+    } else {
+        MiuixTheme.colorScheme.surface
+    }
 
     val onContactClick: (CuteContact) -> Unit = { contact ->
         when (contact.phoneNumbers.size) {
@@ -171,10 +186,11 @@ private fun SpeedDialContactPicker(
         )
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.background,
+            color = background,
             modifier = Modifier.fillMaxSize()
         ) {
-            Scaffold(
+            GlassScaffold(
+                containerColor = background,
                 bottomBar = { CuteNavigationButton(onNavigateUp = onDismissRequest) }
             ) { paddingValues ->
                 SharedTransitionLayout {
@@ -183,7 +199,9 @@ private fun SpeedDialContactPicker(
                     ) {
                         LazyColumn(
                             contentPadding = paddingValues,
-                            modifier = Modifier.padding(horizontal = 10.dp)
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp)
                         ) {
                             contactsList(
                                 favorites = state.favorites,

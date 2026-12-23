@@ -6,7 +6,9 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +58,7 @@ fun AppLockScreen(
     BackHandler(onBack = onExit)
 
     Surface(
-        color = styleColors().background,
+        color = if (isMaterial()) MaterialTheme.colorScheme.background else MiuixTheme.colorScheme.surface,
         modifier = modifier.fillMaxSize()
     ) {
         PinVerification(
