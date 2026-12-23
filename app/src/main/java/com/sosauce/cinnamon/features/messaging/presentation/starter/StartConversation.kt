@@ -5,13 +5,14 @@ package com.sosauce.cinnamon.features.messaging.presentation.starter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -38,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -112,11 +114,15 @@ fun SharedTransitionScope.StartConversation(
                 fab = {
                     // No fade: an alpha layer is an offscreen buffer clipped to the button's
                     // rectangular bounds, which cut the round glass shadow into a visible square.
-                    // Scale out in place on exit so the button never slides behind the search bar.
+                    // Slide down on exit matching the enter motion, briskly and clipped to the
+                    // FAB slot bounds so it disappears cleanly right above the search bar.
                     AnimatedVisibility(
                         visible = state.isGroupChatMode,
+                        modifier = if (!state.isGroupChatMode) Modifier.clipToBounds() else Modifier,
                         enter = slideInVertically(bouncySpec()) { it },
-                        exit = scaleOut(animationSpec = tween(140), targetScale = 0f)
+                        exit = slideOutVertically(
+                            animationSpec = tween(150, easing = FastOutLinearInEasing)
+                        ) { it }
                     ) {
                         AnimatedFab(
                             onClick = {
