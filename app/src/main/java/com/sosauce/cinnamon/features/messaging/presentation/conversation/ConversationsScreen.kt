@@ -21,9 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.sosauce.cinnamon.core.ui.style.StyledPullToRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -82,7 +80,6 @@ fun SharedTransitionScope.ConversationsScreen(
     val swipeLeft by rememberConversationSwipeLeft()
     var isRefreshing by remember { mutableStateOf(false) }
     val refreshState by remember(conversations) { derivedStateOf { conversations.loadState.refresh } }
-    val pullToRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(isDefaultSmsApp) {
         onDefaultSmsAppChanged(isDefaultSmsApp)
@@ -160,17 +157,11 @@ fun SharedTransitionScope.ConversationsScreen(
             LoadingBox(
                 isLoading = state.isLoading
             ) {
-                PullToRefreshBox(
+                StyledPullToRefresh(
                     modifier = Modifier.fillMaxSize(),
                     isRefreshing = isRefreshing,
-                    state = pullToRefreshState,
-                    indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
-                            state = pullToRefreshState,
-                            isRefreshing = isRefreshing,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-                    },
+                    contentPadding = paddingValues,
+                    scrollBehavior = scrollBehavior,
                     onRefresh = {
                         isRefreshing = true
                         conversations.refresh()

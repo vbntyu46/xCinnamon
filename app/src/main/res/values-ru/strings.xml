@@ -495,4 +495,8 @@
     <string name="about_contact">Дополнительно: %1$s</string>
     <string name="navbar_slider_effect">Эффект ползунка навбара</string>
     <string name="navbar_slider_effect_desc">Сила преломления и растяжения стеклянного ползунка вкладок</string>
+    <string name="pull_to_refresh_pull">Потяните для обновления</string>
+    <string name="pull_to_refresh_release">Отпустите для обновления</string>
+    <string name="pull_to_refresh_refreshing">Обновление…</string>
+    <string name="pull_to_refresh_complete">Обновлено</string>
 </resources>

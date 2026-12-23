@@ -28,18 +28,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState as rememberM3PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sosauce.cinnamon.R
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.PullToRefresh as MiuixPullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState as rememberMiuixPullToRefreshState
 import com.sosauce.cinnamon.core.ui.glass.GlassPressableCard
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
@@ -404,4 +412,62 @@ fun StyledListRow(
             onClick = onClick
         )
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pull to refresh
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Pull-to-refresh container:
+ * - Material 3 Expressive: upstream [PullToRefreshBox] + expressive [PullToRefreshDefaults.LoadingIndicator].
+ * - ZeroUI: HyperOS Miuix [MiuixPullToRefresh], which displaces the screen content on pull and
+ *   uses a lighter trigger threshold (0.16f).
+ */
+@Composable
+fun StyledPullToRefresh(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    scrollBehavior: MainTopBarScrollBehavior? = null,
+    content: @Composable () -> Unit
+) {
+    if (isMaterial()) {
+        val state = rememberM3PullToRefreshState()
+        PullToRefreshBox(
+            modifier = modifier,
+            isRefreshing = isRefreshing,
+            state = state,
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = state,
+                    isRefreshing = isRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                )
+            },
+            onRefresh = onRefresh
+        ) {
+            content()
+        }
+        return
+    }
+
+    val pullToRefreshState = rememberMiuixPullToRefreshState(refreshThreshold = 0.16f)
+    val refreshTexts = listOf(
+        stringResource(R.string.pull_to_refresh_pull),
+        stringResource(R.string.pull_to_refresh_release),
+        stringResource(R.string.pull_to_refresh_refreshing),
+        stringResource(R.string.pull_to_refresh_complete)
+    )
+    MiuixPullToRefresh(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier,
+        pullToRefreshState = pullToRefreshState,
+        contentPadding = contentPadding,
+        topAppBarScrollBehavior = scrollBehavior?.miuix,
+        refreshTexts = refreshTexts,
+        content = content
+    )
 }

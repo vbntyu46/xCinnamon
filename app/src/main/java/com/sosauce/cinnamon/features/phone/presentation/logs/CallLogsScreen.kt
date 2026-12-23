@@ -21,9 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.sosauce.cinnamon.core.ui.style.StyledPullToRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -111,7 +109,6 @@ fun SharedTransitionScope.CallLogsScreen(
     }
     val scrollBehavior = rememberMainTopBarScrollBehavior()
     val isDefaultDialer by PermissionUtils.observeHasDefaultApp(PermissionUtils.DIALER)
-    val pullToRefreshState = rememberPullToRefreshState()
     var isRefreshing by remember { mutableStateOf(false) }
     val refreshState by remember(callLogs) { derivedStateOf { callLogs.loadState.refresh } }
 
@@ -224,17 +221,11 @@ fun SharedTransitionScope.CallLogsScreen(
             LoadingBox(
                 isLoading = state.isLoading
             ) {
-                PullToRefreshBox(
+                StyledPullToRefresh(
                     modifier = Modifier.fillMaxSize(),
                     isRefreshing = isRefreshing,
-                    state = pullToRefreshState,
-                    indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
-                            state = pullToRefreshState,
-                            isRefreshing = isRefreshing,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-                    },
+                    contentPadding = paddingValues,
+                    scrollBehavior = scrollBehavior,
                     onRefresh = {
                         isRefreshing = true
                         callLogs.refresh()

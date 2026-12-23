@@ -563,4 +563,8 @@
     <string name="no_contacts_add_call">well, seems like you aren\'t adding any contact to this call...</string>
     <string name="navbar_slider_effect">Glass navbar slider effect</string>
     <string name="navbar_slider_effect_desc">Adjusts lens refraction and stretch of the draggable tab indicator</string>
+    <string name="pull_to_refresh_pull">Pull down to refresh</string>
+    <string name="pull_to_refresh_release">Release to refresh</string>
+    <string name="pull_to_refresh_refreshing">Refreshing…</string>
+    <string name="pull_to_refresh_complete">Refreshed</string>
 </resources>
