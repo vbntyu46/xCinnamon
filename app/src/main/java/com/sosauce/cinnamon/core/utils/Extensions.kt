@@ -50,7 +50,12 @@ import com.sosauce.cinnamon.app.navigation.Screen
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.FileNotFoundException
@@ -672,6 +677,35 @@ enum class BlockResult {
     FAILED
 }
 
+private val _blockedNumbersChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 64)
+
+/**
+ * Broadcasts an immediate in-process notification that the blocked numbers list changed,
+ * so conversations, contacts, and call logs refresh even on Android/OEM builds where
+ * [ContentResolver.notifyChange] on [BlockedNumberContract.BlockedNumbers.CONTENT_URI] is ignored.
+ */
+fun notifyBlockedNumbersChanged() {
+    _blockedNumbersChanges.tryEmit(Unit)
+}
+
+/**
+ * Observes changes to the system blocked numbers list, emitting immediately on collection
+ * (when observable) and again on every provider notification or in-app block/unblock call.
+ */
+fun Context.observeBlockedNumbers(): Flow<Boolean> = merge(
+    contentResolver.observe(BlockedNumberContract.BlockedNumbers.CONTENT_URI),
+    _blockedNumbersChanges.map { true }
+)
+
+/**
+ * Emits only on subsequent blocked-number updates (no initial emission), suitable for merging
+ * alongside another primary [ContentResolver.observe] flow.
+ */
+fun Context.observeBlockedNumberUpdates(): Flow<Boolean> = merge(
+    contentResolver.observe(BlockedNumberContract.BlockedNumbers.CONTENT_URI).drop(1),
+    _blockedNumbersChanges.map { true }
+)
+
 /**
  * Whether Cinnamon can read / write the system blocked numbers right now
  */
@@ -790,6 +824,7 @@ suspend fun Context.blockNumbersWithResult(numbers: List<String>): BlockResult =
             contentResolver.notifyChange(BlockedNumberContract.BlockedNumbers.CONTENT_URI, null)
         } catch (_: Exception) {
         }
+        notifyBlockedNumbersChanged()
 
         if (blocked > 0) BlockResult.SUCCESS else BlockResult.FAILED
     }
@@ -844,6 +879,7 @@ fun Context.unblock(number: String): Int {
     try {
         contentResolver.notifyChange(BlockedNumberContract.BlockedNumbers.CONTENT_URI, null)
     } catch (_: Exception) {}
+    notifyBlockedNumbersChanged()
     return unblocked
 }
 

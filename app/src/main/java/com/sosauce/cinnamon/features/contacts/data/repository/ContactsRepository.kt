@@ -29,6 +29,8 @@ import com.sosauce.cinnamon.core.utils.blockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.isNumberBlocked
 import com.sosauce.cinnamon.core.utils.unblockNumbersWithResult
 import com.sosauce.cinnamon.core.utils.observe
+import com.sosauce.cinnamon.core.utils.observeBlockedNumberUpdates
+import com.sosauce.cinnamon.core.utils.observeBlockedNumbers
 import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.contacts.data.model.ContactsPage
 import com.sosauce.cinnamon.features.contacts.data.model.CuteContactEntity
@@ -61,8 +63,10 @@ class ContactsRepository(
 
     private val deviceAccountName get() = context.getString(R.string.device)
     fun fetchLatestContacts() =
-        context.contentResolver
-            .observe(ContactsContract.Contacts.CONTENT_URI)
+        merge(
+            context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI),
+            context.observeBlockedNumberUpdates()
+        )
             .mapLatest {
                 fetchContacts().fastMap { it.toDomain() }
             }
@@ -71,7 +75,7 @@ class ContactsRepository(
     fun fetchLatestContactsDetails(contactId: Long) =
         combine(
             context.contentResolver.observe(ContactsContract.Data.CONTENT_URI),
-            context.contentResolver.observe(BlockedNumbers.CONTENT_URI)
+            context.observeBlockedNumbers()
         ) { _, _ ->
             println("Something pushed new changes")
         }
@@ -90,7 +94,7 @@ class ContactsRepository(
     fun fetchContact(contactId: Long) =
         combine(
             context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI),
-            context.contentResolver.observe(BlockedNumbers.CONTENT_URI)
+            context.observeBlockedNumbers()
         ) { _, _ -> Unit }
             .mapLatest {
                 fetchContacts(
@@ -102,7 +106,7 @@ class ContactsRepository(
 
     fun fetchLatestBlocked() =
         merge(
-            context.contentResolver.observe(BlockedNumbers.CONTENT_URI),
+            context.observeBlockedNumbers(),
             context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)
         )
             .mapLatest { fetchBlocked() }
@@ -177,7 +181,10 @@ class ContactsRepository(
     }
 
     fun observeContactChanges() =
-        context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI)
+        merge(
+            context.contentResolver.observe(ContactsContract.Contacts.CONTENT_URI),
+            context.observeBlockedNumberUpdates()
+        )
 
     /**
      * @param ringtoneUri the new ringtone, null or [Settings.System.DEFAULT_RINGTONE_URI] resets it to the default one

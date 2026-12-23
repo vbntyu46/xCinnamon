@@ -100,7 +100,7 @@ fun CallLogItem(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBlockDialog by remember { mutableStateOf(false) }
     // the log already knows it, and the local copy is what flips when it's blocked from here
-    var isBlocked by remember(callLog.id, callLog.number) { mutableStateOf(callLog.isBlocked) }
+    var isBlocked by remember(callLog.id, callLog.number, callLog.isBlocked) { mutableStateOf(callLog.isBlocked) }
     val canUseNumber = callLog.presentation == CallPresentation.ALLOWED
     val scale by animateFloatAsState(
         targetValue = 1f

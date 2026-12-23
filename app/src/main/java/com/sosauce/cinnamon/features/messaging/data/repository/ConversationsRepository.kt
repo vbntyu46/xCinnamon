@@ -23,6 +23,7 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.observe
+import com.sosauce.cinnamon.core.utils.observeBlockedNumberUpdates
 import com.sosauce.cinnamon.features.messaging.data.model.CuteConversationEntity
 import com.sosauce.cinnamon.features.messaging.data.model.MessagesPage
 import com.sosauce.cinnamon.features.messaging.domain.Participant
@@ -31,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
 
@@ -38,7 +40,10 @@ class ConversationsRepository(private val context: Context) {
 
 
     fun fetchLatestParticipantsForThreadId(threadId: Long) =
-        context.contentResolver.observe(Telephony.Threads.CONTENT_URI)
+        merge(
+            context.contentResolver.observe(Telephony.Threads.CONTENT_URI),
+            context.observeBlockedNumberUpdates()
+        )
             .mapLatest { fetchParticipantsForThreadId(threadId) }
             .flowOn(Dispatchers.IO)
 
@@ -80,7 +85,10 @@ class ConversationsRepository(private val context: Context) {
         extraSelection: String? = null,
         extraSelectionArgs: Array<String> = emptyArray()
     ): Flow<List<CuteConversationEntity>> {
-        return context.contentResolver.observe(Telephony.Threads.CONTENT_URI).mapLatest {
+        return merge(
+            context.contentResolver.observe(Telephony.Threads.CONTENT_URI),
+            context.observeBlockedNumberUpdates()
+        ).mapLatest {
             fetchConversations(extraSelection, extraSelectionArgs)
         }.flowOn(Dispatchers.IO)
     }
@@ -103,8 +111,10 @@ class ConversationsRepository(private val context: Context) {
         return conversations
     }
 
-    fun observeConversationChanges(): Flow<Boolean> =
-        context.contentResolver.observe(Telephony.Threads.CONTENT_URI)
+    fun observeConversationChanges(): Flow<Boolean> = merge(
+        context.contentResolver.observe(Telephony.Threads.CONTENT_URI),
+        context.observeBlockedNumberUpdates()
+    )
 
 
     /**

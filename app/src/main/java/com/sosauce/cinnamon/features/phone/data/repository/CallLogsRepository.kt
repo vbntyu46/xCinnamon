@@ -18,6 +18,7 @@ import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.blockedNumberSet
 import com.sosauce.cinnamon.core.utils.containsBlockedNumber
 import com.sosauce.cinnamon.core.utils.observe
+import com.sosauce.cinnamon.core.utils.observeBlockedNumberUpdates
 import com.sosauce.cinnamon.features.phone.data.local.callLogs.CallLogDetailsDao
 import com.sosauce.cinnamon.features.phone.data.model.CallLogsPage
 import com.sosauce.cinnamon.features.phone.data.model.CuteCallLogEntity
@@ -31,6 +32,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
@@ -44,7 +46,10 @@ class CallLogsRepository(
 ) {
 
     fun fetchLatestCallLog(): Flow<List<CuteCallLog>> {
-        return context.contentResolver.observe(CallLog.Calls.CONTENT_URI).mapLatest {
+        return merge(
+            context.contentResolver.observe(CallLog.Calls.CONTENT_URI),
+            context.observeBlockedNumberUpdates()
+        ).mapLatest {
             fetchCallLogs().fastMap { it.toDomain(context) }
         }.flowOn(Dispatchers.IO)
     }
@@ -171,7 +176,10 @@ class CallLogsRepository(
     }
 
 
-    fun observeCallLogChanges() = context.contentResolver.observe(CallLog.Calls.CONTENT_URI)
+    fun observeCallLogChanges() = merge(
+        context.contentResolver.observe(CallLog.Calls.CONTENT_URI),
+        context.observeBlockedNumberUpdates()
+    )
 
     /**
      * Loads up to [limit] call logs (or runs of subsequent calls with the same number when

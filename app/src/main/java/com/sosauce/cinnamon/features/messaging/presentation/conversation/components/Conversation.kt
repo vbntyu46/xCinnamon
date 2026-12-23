@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,8 @@ import com.sosauce.cinnamon.core.utils.unblock
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun Conversation(
@@ -52,6 +55,7 @@ fun Conversation(
     isSelected: Boolean = false
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showUnblockDialog by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = 1f
@@ -69,7 +73,9 @@ fun Conversation(
             isBlocked = true,
             onDismissRequest = { showUnblockDialog = false },
             onConfirm = {
-                context.unblock(blockedParticipant.rawNumber)
+                scope.launch(Dispatchers.IO) {
+                    context.unblock(blockedParticipant.rawNumber)
+                }
                 showUnblockDialog = false
             }
         )
