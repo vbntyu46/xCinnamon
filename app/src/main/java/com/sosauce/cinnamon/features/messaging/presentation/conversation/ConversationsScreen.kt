@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
@@ -89,6 +88,15 @@ fun SharedTransitionScope.ConversationsScreen(
         if (isRefreshing && refreshState !is LoadState.Loading) {
             isRefreshing = false
         }
+    }
+
+    var hadPinned by remember { mutableStateOf(state.pinnedConversations.isNotEmpty()) }
+    LaunchedEffect(state.pinnedConversations.isNotEmpty()) {
+        val hasPinned = state.pinnedConversations.isNotEmpty()
+        if (!hadPinned && hasPinned && listState.firstVisibleItemIndex <= 1) {
+            listState.animateScrollToItem(0)
+        }
+        hadPinned = hasPinned
     }
 
     val material = isMaterial()
@@ -168,9 +176,7 @@ fun SharedTransitionScope.ConversationsScreen(
                     }
                 ) {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = paddingValues,
                         state = listState
                     ) {

@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -102,6 +101,15 @@ fun SharedTransitionScope.ContactsScreen(
         if (isRefreshing && refreshState !is LoadState.Loading) {
             isRefreshing = false
         }
+    }
+
+    var hadFavorites by remember { mutableStateOf(state.favorites.isNotEmpty()) }
+    LaunchedEffect(state.favorites.isNotEmpty()) {
+        val hasFavorites = state.favorites.isNotEmpty()
+        if (!hadFavorites && hasFavorites && listState.firstVisibleItemIndex <= 1) {
+            listState.animateScrollToItem(0)
+        }
+        hadFavorites = hasFavorites
     }
 
     // label & account filters, shown under the sort direction in the glass menu
@@ -285,9 +293,7 @@ fun SharedTransitionScope.ContactsScreen(
                     LazyColumn(
                         state = listState,
                         contentPadding = paddingValues,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         // selects the contact while in selection mode, opens it otherwise
                         val onContactClick: (CuteContact) -> Unit = { contact ->

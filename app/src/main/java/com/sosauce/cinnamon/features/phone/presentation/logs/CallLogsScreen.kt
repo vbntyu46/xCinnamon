@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -234,9 +233,7 @@ fun SharedTransitionScope.CallLogsScreen(
                     LazyColumn(
                         state = listState,
                         contentPadding = paddingValues,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(if (material) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         item(LazyListKeys.VOICEMAIL) {
                             GlassPillButton(
