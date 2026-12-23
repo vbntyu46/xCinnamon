@@ -199,24 +199,19 @@ fun LiquidBottomTabs(
                         backdrop = backdrop,
                         shape = { Capsule() },
                         effects = {
-                            val progress = dampedDragAnimation.pressProgress
                             vibrancy()
                             blur(8.dp.toPx() * intensity)
-                            lens(
-                                24.dp.toPx() * progress * intensity * strength,
-                                24.dp.toPx() * progress * intensity * strength
-                            )
+                            lens(24.dp.toPx() * intensity, 24.dp.toPx() * intensity)
                         },
-                        highlight = {
-                            Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress * clampedStrength)
-                        },
+                        highlight = null,
+                        shadow = null,
                         onDrawSurface = { drawRect(containerColor) }
                     )
                     .then(interactiveHighlight.modifier)
                     .blockStrayTouches()
-                    .height(innerHeight)
+                    .height(barHeight)
                     .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
+                    .padding(4.dp)
                     .then(
                         if (activeColor.isSpecified) {
                             Modifier.graphicsLayer(colorFilter = ColorFilter.tint(activeColor))
@@ -260,7 +255,7 @@ fun LiquidBottomTabs(
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
                         InnerShadow(
-                            radius = 8.dp * progress * strength,
+                            radius = (8.dp * progress * strength).coerceAtLeast(1.dp),
                             alpha = progress * clampedStrength
                         )
                     },
