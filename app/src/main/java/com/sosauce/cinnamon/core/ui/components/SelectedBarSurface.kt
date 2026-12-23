@@ -25,7 +25,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +48,7 @@ import com.sosauce.cinnamon.core.utils.LocalScreen
 import com.sosauce.cinnamon.features.contacts.domain.CuteContact
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationsDialog
+import com.sosauce.nekobites.animations.AnimatedCounter
 import com.sosauce.nekobites.helpers.rememberInteractionSource
 import com.sosauce.sweetselect.SweetSelectState
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -89,7 +89,10 @@ fun <T> SelectedBarSurface(
                         contentDescription = null
                     )
                     Spacer(Modifier.width(5.dp))
-                    Text("${multiSelectState.selectedItems.size}")
+                    AnimatedCounter(
+                        count = multiSelectState.selectedItems.size,
+                        textStyle = MaterialTheme.typography.labelLargeEmphasized
+                    )
                 }
             }
             Spacer(Modifier.height(5.dp))
@@ -130,10 +133,11 @@ fun <T> SelectedBarSurface(
             ) {
                 GlassIcon(icon = R.drawable.close, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "${multiSelectState.selectedItems.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MiuixTheme.colorScheme.onBackground
+                AnimatedCounter(
+                    count = multiSelectState.selectedItems.size,
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        color = MiuixTheme.colorScheme.onBackground
+                    )
                 )
             }
         }
