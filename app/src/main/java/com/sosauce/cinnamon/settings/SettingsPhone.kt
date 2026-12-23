@@ -11,7 +11,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
 import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
-import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.datastore.rememberEnableT9Dialing
 import com.sosauce.cinnamon.core.datastore.rememberGroupSubsequentCalls
 import com.sosauce.cinnamon.core.datastore.rememberProximitySensorInCall
@@ -36,7 +35,6 @@ fun SettingsPhone() {
 
     var groupSubCalls by rememberGroupSubsequentCalls()
     var t9Dialing by rememberEnableT9Dialing()
-    var confirmBeforeCall by rememberConfirmBeforeCall()
     var proximitySensor by rememberProximitySensorInCall()
     var swipeRight by rememberCallLogSwipeRight()
     var swipeLeft by rememberCallLogSwipeLeft()
@@ -111,12 +109,6 @@ fun SettingsPhone() {
             title = stringResource(R.string.group_sub_calls),
             checked = groupSubCalls,
             onCheckedChange = { groupSubCalls = !groupSubCalls }
-        )
-        SettingsSwitch(
-            title = stringResource(R.string.confirm_before_call),
-            description = stringResource(R.string.confirm_before_call_desc),
-            checked = confirmBeforeCall,
-            onCheckedChange = { confirmBeforeCall = !confirmBeforeCall }
         )
         SettingsSwitch(
             title = stringResource(R.string.proximity_sensor),

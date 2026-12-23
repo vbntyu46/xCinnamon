@@ -58,10 +58,7 @@ import androidx.compose.ui.util.fastMap
 import androidx.paging.compose.LazyPagingItems
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
-import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.ui.components.buttons.LongClickButton
-import com.sosauce.cinnamon.core.ui.components.dialogs.ConfirmCallDialog
-import com.sosauce.cinnamon.core.ui.components.dialogs.PendingCall
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.glass.GlassIcon
@@ -116,30 +113,6 @@ fun SharedTransitionScope.DialerScreen(
     onHandleDialerAction: (DialerAction) -> Unit
 ) {
     var numberPickerContact by remember { mutableStateOf<CuteContact?>(null) }
-    var confirmBeforeCall by rememberConfirmBeforeCall()
-    var pendingCall by remember { mutableStateOf<PendingCall?>(null) }
-
-    // every call started from here goes through the confirmation, unless it was turned off
-    val placeCall: (String, String?, CallTrigger) -> Unit = { number, name, trigger ->
-        if (number.isNotBlank()) {
-            if (confirmBeforeCall) {
-                pendingCall = PendingCall(number, name)
-            } else {
-                onHandleDialerAction(DialerAction.CallNumber(number, trigger))
-            }
-        }
-    }
-
-    pendingCall?.let { call ->
-        ConfirmCallDialog(
-            call = call,
-            onDismissRequest = { pendingCall = null },
-            onConfirm = {
-                pendingCall = null
-                onHandleDialerAction(DialerAction.CallNumber(call.number, CallTrigger.EXPLICIT))
-            }
-        )
-    }
 
     numberPickerContact?.let { contact ->
         NumberPickerDialog(
@@ -147,7 +120,7 @@ fun SharedTransitionScope.DialerScreen(
             onDismissRequest = { numberPickerContact = null },
             onPickNumber = { number ->
                 numberPickerContact = null
-                placeCall(number, contact.displayName, CallTrigger.NUMBER_PICKER)
+                onHandleDialerAction(DialerAction.CallNumber(number, CallTrigger.NUMBER_PICKER))
             },
             phoneNumbers = contact.phoneNumbers.fastMap { it.number }
         )
@@ -163,14 +136,18 @@ fun SharedTransitionScope.DialerScreen(
                     textFieldState = textFieldState,
                     speedDials = state.speedDials,
                     onNavigateUp = onNavigateUp,
-                    onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
+                    onCall = { number ->
+                        onHandleDialerAction(DialerAction.CallNumber(number, CallTrigger.EXPLICIT))
+                    }
                 )
             } else {
                 GlassDialpad(
                     textFieldState = textFieldState,
                     speedDials = state.speedDials,
                     onNavigateUp = onNavigateUp,
-                    onCall = { number -> placeCall(number, null, CallTrigger.EXPLICIT) }
+                    onCall = { number ->
+                        onHandleDialerAction(DialerAction.CallNumber(number, CallTrigger.EXPLICIT))
+                    }
                 )
             }
         }
@@ -189,7 +166,7 @@ fun SharedTransitionScope.DialerScreen(
                         numberPickerContact = contact
                     } else {
                         contact.phoneNumbers.firstOrNull()?.let {
-                            placeCall(it.number, contact.displayName, CallTrigger.IMPLICIT)
+                            onHandleDialerAction(DialerAction.CallNumber(it.number, CallTrigger.IMPLICIT))
                         }
                     }
                 }

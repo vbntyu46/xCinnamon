@@ -1,28 +1,25 @@
 package com.sosauce.cinnamon.settings.components
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberCallConfirmationMode
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
+import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.features.phone.domain.CallConfirmationMode
-import com.sosauce.nekobites.components.settings.SelectableTile
-import com.sosauce.nekobites.components.settings.SettingsPicker
 
 @Composable
 fun CallConfirmationSetting() {
     var savedMode by rememberCallConfirmationMode()
     val mode = CallConfirmationMode.fromKey(savedMode)
-
-
+    val tileColor = styleColors().surfaceContainerHighest
 
     SettingsPicker(
         title = stringResource(R.string.confirm_before_calling),
@@ -37,12 +34,12 @@ fun CallConfirmationSetting() {
                 selected = mode == option,
                 onClick = { savedMode = option.key },
                 label = stringResource(option.label),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                containerColor = tileColor
             ) {
                 Icon(
                     painter = painterResource(option.icon),
                     contentDescription = null,
-                    tint = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    tint = contentColorFor(tileColor)
                 )
             }
         }

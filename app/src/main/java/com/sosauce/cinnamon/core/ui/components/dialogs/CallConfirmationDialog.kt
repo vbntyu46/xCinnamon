@@ -6,13 +6,10 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +28,9 @@ import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.NumberLookup
 import com.sosauce.cinnamon.core.applock.AppLockManager
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
+import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
+import com.sosauce.cinnamon.core.ui.miuix.TextButton
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.utils.beautifyNumber
 import com.sosauce.cinnamon.features.phone.domain.CallConfirmation
 import org.koin.compose.koinInject
@@ -83,8 +83,20 @@ fun CallConfirmationDialog(confirmation: CallConfirmation) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (name != null) Text(number, style = MaterialTheme.typography.bodyLarge)
-                prompt.simLabel?.let { Text(it, style = MaterialTheme.typography.labelLarge) }
+                if (name != null) {
+                    Text(
+                        text = number,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = styleColors().onSurfaceVariant
+                    )
+                }
+                prompt.simLabel?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = styleColors().onSurfaceVariant
+                    )
+                }
             }
         },
         dismissButton = {

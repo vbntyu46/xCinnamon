@@ -47,14 +47,11 @@ import com.sosauce.cinnamon.core.ui.style.styleError
 import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeLeft
 import com.sosauce.cinnamon.core.datastore.rememberCallLogSwipeRight
-import com.sosauce.cinnamon.core.datastore.rememberConfirmBeforeCall
 import com.sosauce.cinnamon.core.datastore.rememberSortLogsAscending
 import com.sosauce.cinnamon.core.ui.components.NoResult
 import com.sosauce.cinnamon.core.ui.components.SelectedBarAction
 import com.sosauce.cinnamon.core.ui.components.SelectedBarActions
 import com.sosauce.cinnamon.core.ui.components.SelectedBarSurface
-import com.sosauce.cinnamon.core.ui.components.dialogs.ConfirmCallDialog
-import com.sosauce.cinnamon.core.ui.components.dialogs.PendingCall
 import com.sosauce.cinnamon.core.ui.components.menus.SortingDropdownMenu
 import com.sosauce.cinnamon.core.ui.components.pagingLoadStates
 import com.sosauce.cinnamon.core.ui.components.searchbars.MainSearchbar
@@ -94,20 +91,9 @@ fun SharedTransitionScope.CallLogsScreen(
 ) {
     val sweetSelectState = rememberSweetSelectState<CuteCallLog>()
     var sortLogsAscending by rememberSortLogsAscending()
-    var confirmBeforeCall by rememberConfirmBeforeCall()
-    var pendingCall by remember { mutableStateOf<PendingCall?>(null) }
     val listState = rememberLazyListState()
     val swipeRight by rememberCallLogSwipeRight()
     val swipeLeft by rememberCallLogSwipeLeft()
-
-    // every call started from here goes through the confirmation, unless it was turned off
-    val placeCall: (CuteCallLog, CallTrigger) -> Unit = { log, trigger ->
-        if (confirmBeforeCall) {
-            pendingCall = PendingCall(log.number, log.displayName)
-        } else {
-            onHandleCallLogsActions(CallLogsAction.CallNumber(log.number, trigger))
-        }
-    }
 
     // ids waiting for the user's confirmation before they're removed from the call log
     var pendingDeletion by remember { mutableStateOf<List<Long>?>(null) }
@@ -120,17 +106,6 @@ fun SharedTransitionScope.CallLogsScreen(
                 pendingDeletion = null
                 onHandleCallLogsActions(CallLogsAction.DeleteLogs(ids))
                 sweetSelectState.clearSelected()
-            }
-        )
-    }
-
-    pendingCall?.let { call ->
-        ConfirmCallDialog(
-            call = call,
-            onDismissRequest = { pendingCall = null },
-            onConfirm = {
-                pendingCall = null
-                onHandleCallLogsActions(CallLogsAction.CallNumber(call.number, CallTrigger.EXPLICIT))
             }
         )
     }
@@ -338,11 +313,17 @@ fun SharedTransitionScope.CallLogsScreen(
                                                 sweetSelectState.toggle(callLog)
                                             } else {
                                                 if (callLog.presentation == CallPresentation.ALLOWED) {
-                                                    placeCall(callLog, CallTrigger.IMPLICIT)
+                                                    onHandleCallLogsActions(
+                                                        CallLogsAction.CallNumber(callLog.number, CallTrigger.IMPLICIT)
+                                                    )
                                                 }
                                             }
                                         },
-                                        onPlaceCall = { placeCall(callLog, CallTrigger.EXPLICIT) },
+                                        onPlaceCall = {
+                                            onHandleCallLogsActions(
+                                                CallLogsAction.CallNumber(callLog.number, CallTrigger.EXPLICIT)
+                                            )
+                                        },
                                         onLongClick = { sweetSelectState.toggle(callLog) },
                                         swipeRight = swipeRight,
                                         swipeLeft = swipeLeft

@@ -168,9 +168,6 @@ fun rememberEnableT9Dialing() = rememberPreference(PreferencesKeys.ENABLE_T9_DIA
 fun rememberSortLogsAscending() = rememberPreference(PreferencesKeys.SORT_LOGS_ASCENDING, true)
 
 @Composable
-fun rememberConfirmBeforeCall() = rememberPreference(PreferencesKeys.CONFIRM_BEFORE_CALL, true)
-
-@Composable
 fun rememberIncomingCallFullscreen() =
     rememberPreference(PreferencesKeys.INCOMING_CALL_FULLSCREEN, true)
 
