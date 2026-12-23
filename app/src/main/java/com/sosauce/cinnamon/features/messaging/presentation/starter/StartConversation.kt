@@ -5,12 +5,13 @@ package com.sosauce.cinnamon.features.messaging.presentation.starter
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -110,12 +111,12 @@ fun SharedTransitionScope.StartConversation(
                 },
                 fab = {
                     // No fade: an alpha layer is an offscreen buffer clipped to the button's
-                    // rectangular bounds, which cut the round glass shadow into a visible square
-                    // while the button slid in. The slide alone keeps the bounce.
+                    // rectangular bounds, which cut the round glass shadow into a visible square.
+                    // Scale out in place on exit so the button never slides behind the search bar.
                     AnimatedVisibility(
                         visible = state.isGroupChatMode,
                         enter = slideInVertically(bouncySpec()) { it },
-                        exit = slideOutVertically(bouncySpec()) { it }
+                        exit = scaleOut(animationSpec = tween(140), targetScale = 0f)
                     ) {
                         AnimatedFab(
                             onClick = {
