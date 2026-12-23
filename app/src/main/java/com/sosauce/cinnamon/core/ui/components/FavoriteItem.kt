@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,9 +44,13 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import com.sosauce.cinnamon.core.ui.components.SelectionCheckbox
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.nekobites.helpers.rememberInteractionSource
+import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 
 @Composable
@@ -61,12 +66,13 @@ fun FavoriteItem(
     extraBadge: @Composable (() -> Unit)? = null,
     visual: @Composable BoxScope.(isPressed: Boolean) -> Unit
 ) {
+    val material = isMaterial()
     val interactionSource = rememberInteractionSource()
     val isPressed by interactionSource.collectIsPressedAsState()
     val colors = styleColors()
 
     val cardScale by animateFloatAsState(
-        targetValue = if (isPressed || isSelected) 0.95f else 1f,
+        targetValue = if ((material && isPressed) || isSelected) 0.95f else 1f,
         animationSpec = bouncySpec()
     )
     val offset = DpOffset(x = 6.dp, y = 6.dp)
@@ -80,43 +86,84 @@ fun FavoriteItem(
                 scaleY = cardScale
             }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(colors.surfaceContainer)
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    onClick = onClick,
-                    onLongClick = onLongClick
-                )
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier.size(90.dp),
-                contentAlignment = Alignment.Center
+        if (material) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(colors.surfaceContainer)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        onClick = onClick,
+                        onLongClick = onLongClick
+                    )
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                visual(isPressed)
+                Box(
+                    modifier = Modifier.size(90.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    visual(isPressed)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee()
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelMediumEmphasized.copy(
+                        color = colors.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier.basicMarquee(),
+                    maxLines = 1
+                )
             }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                modifier = Modifier.basicMarquee()
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                ),
-                modifier = Modifier.basicMarquee(),
-                maxLines = 1
-            )
-
+        } else {
+            MiuixCard(
+                modifier = Modifier.fillMaxWidth(),
+                cornerRadius = 24.dp,
+                insideMargin = PaddingValues(12.dp),
+                colors = MiuixCardDefaults.defaultColors(color = colors.surfaceContainer),
+                pressFeedbackType = PressFeedbackType.Tilt,
+                showIndication = false,
+                onClick = onClick,
+                onLongPress = onLongClick
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier.size(90.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        visual(false)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee()
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMediumEmphasized.copy(
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        ),
+                        modifier = Modifier.basicMarquee(),
+                        maxLines = 1
+                    )
+                }
+            }
         }
         Row(
             modifier = Modifier
