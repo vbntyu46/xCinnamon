@@ -458,7 +458,6 @@
     <string name="confirm_call_title">Позвонить %1$s?</string>
     <string name="confirm_before_call">Подтверждать звонок</string>
     <string name="confirm_before_call_desc">Спрашивать подтверждение перед совершением звонка, чтобы случайное нажатие не смогло дозвониться</string>
-    <string name="blocked_number">Заблокированный номер</string>
     <!-- Подтверждение удаления вызовов -->
     <plurals name="delete_call_logs">
         <item quantity="one">Удалить %d вызов?</item>

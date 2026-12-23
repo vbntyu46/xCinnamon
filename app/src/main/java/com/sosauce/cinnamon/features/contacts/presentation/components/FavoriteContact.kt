@@ -44,8 +44,7 @@ fun FavoriteContact(
             DefaultContactIcon(
                 firstLetter = contact.displayName.firstOrNull(),
                 contactPfp = contact.photo ?: contact.thumbnail,
-                size = 90.dp,
-                isBlocked = contact.isBlocked
+                size = 90.dp
             )
         }
     )

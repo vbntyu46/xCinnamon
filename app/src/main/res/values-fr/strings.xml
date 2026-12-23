@@ -423,7 +423,6 @@
     <string name="confirm_call_title">Appeler %1$s ?</string>
     <string name="confirm_before_call">Confirmer avant d\'appeler</string>
     <string name="confirm_before_call_desc">Demander une confirmation avant de lancer un appel, pour qu\'un appui accidentel ne puisse pas appeler seul</string>
-    <string name="blocked_number">Numéro bloqué</string>
     <!-- Confirmation de suppression des appels -->
     <plurals name="delete_call_logs">
         <item quantity="one">Supprimer %d appel ?</item>

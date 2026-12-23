@@ -355,8 +355,7 @@ fun CallLogItem(
                     ) {
                         DefaultContactIcon(
                             firstLetter = callLog.displayName.firstOrNull(),
-                            contactPfp = callLog.photo,
-                            isBlocked = isBlocked
+                            contactPfp = callLog.photo
                         )
                     }
                 },

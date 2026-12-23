@@ -56,8 +56,7 @@ fun ContactListItem(
             ) {
                 DefaultContactIcon(
                     firstLetter = contact.displayName.firstOrNull(),
-                    contactPfp = contact.thumbnail,
-                    isBlocked = contact.isBlocked
+                    contactPfp = contact.thumbnail
                 )
             }
         }

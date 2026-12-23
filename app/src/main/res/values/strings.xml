@@ -446,7 +446,6 @@
     <string name="confirm_call_title">Call %1$s ?</string>
     <string name="confirm_before_call">Confirm before calling</string>
     <string name="confirm_before_call_desc">Ask for confirmation before placing a call, so a stray tap can\'t dial on its own</string>
-    <string name="blocked_number">Blocked number</string>
     <!-- Call log deletion confirmation -->
     <plurals name="delete_call_logs">
         <item quantity="one">Delete %d call log ?</item>
