@@ -20,7 +20,6 @@ import com.sosauce.cinnamon.core.ui.miuix.MiuixMenuItem
 import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.utils.getItemShape
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
-import com.sosauce.nekobites.components.SelectOverlayAction
 
 /**
  * Popup menu listing [options], dismissed once an option is clicked:
@@ -85,18 +84,5 @@ fun MoreOptionsMenu(
                 }
             )
         }
-    }
-}
-
-@Composable
-fun List<MoreOptions>.toSelectOverlayActions(): List<SelectOverlayAction> {
-    val errorColor = MaterialTheme.colorScheme.error
-    return map { option ->
-        SelectOverlayAction(
-            label = stringResource(option.text),
-            icon = option.icon,
-            isDestructive = option.tint == errorColor,
-            onClick = option.onClick
-        )
     }
 }

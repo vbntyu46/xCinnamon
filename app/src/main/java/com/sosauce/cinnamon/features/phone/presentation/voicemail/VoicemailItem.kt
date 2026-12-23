@@ -23,14 +23,12 @@ import com.sosauce.cinnamon.app.navigation.Screen
 import com.sosauce.cinnamon.core.ui.components.DefaultContactIcon
 import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
-import com.sosauce.cinnamon.core.ui.components.menus.toSelectOverlayActions
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bottombar.MoreOptions
 import com.sosauce.cinnamon.features.phone.domain.CuteVoicemail
 import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
 import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
-import com.sosauce.nekobites.components.SelectOverlayItem
 
 @Composable
 fun VoicemailItem(
@@ -71,63 +69,56 @@ fun VoicemailItem(
     )
 
 
-    SelectOverlayItem(
-        modifier = modifier,
-        enabled = !isInSelectionMode,
-        actions = moreOptions.toSelectOverlayActions(),
-        onSelect = onLongClick
-    ) { showOverlay ->
-        CuteListItem(
-            onClick = onClick,
-            onLongClick = { if (isInSelectionMode) onLongClick() else showOverlay() },
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                },
-            leadingContent = {
-                StyledSelectedIcon(
-                    isSelected = isSelected
-                ) {
-                    DefaultContactIcon(
-                        firstLetter = voicemail.displayName.firstOrNull(),
-                        contactPfp = voicemail.photo
-                    )
-                }
+    CuteListItem(
+        onClick = onClick,
+        onLongClick = onLongClick,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
             },
-            trailingContent = {
-                IconButton(
-                    onClick = onPlayPause,
-                    shapes = IconButtonDefaults.shapes()
-                ) {
-                    AnimatedDrawable(
-                        drawable = AnimatedDrawableFile.PLAY,
-                        atEnd = isPlaying
-                    )
-                }
-                IconButton(
-                    onClick = { showMoreOptions = !showMoreOptions },
-                    shapes = IconButtonDefaults.shapes()
-                ) {
-                    AnimatedDrawable(
-                        drawable = AnimatedDrawableFile.MORE_VERT,
-                        atEnd = showMoreOptions
-                    )
-                }
-                MoreOptionsMenu(
-                    expanded = showMoreOptions,
-                    onDismissRequest = { showMoreOptions = false },
-                    options = moreOptions
+        leadingContent = {
+            StyledSelectedIcon(
+                isSelected = isSelected
+            ) {
+                DefaultContactIcon(
+                    firstLetter = voicemail.displayName.firstOrNull(),
+                    contactPfp = voicemail.photo
                 )
             }
-        ) {
-            Text(
-                text = voicemail.displayName
-            )
-            Text(
-                text = "${voicemail.date} · ${voicemail.duration}",
-                color = styleColors().onSurfaceVariant
+        },
+        trailingContent = {
+            IconButton(
+                onClick = onPlayPause,
+                shapes = IconButtonDefaults.shapes()
+            ) {
+                AnimatedDrawable(
+                    drawable = AnimatedDrawableFile.PLAY,
+                    atEnd = isPlaying
+                )
+            }
+            IconButton(
+                onClick = { showMoreOptions = !showMoreOptions },
+                shapes = IconButtonDefaults.shapes()
+            ) {
+                AnimatedDrawable(
+                    drawable = AnimatedDrawableFile.MORE_VERT,
+                    atEnd = showMoreOptions
+                )
+            }
+            MoreOptionsMenu(
+                expanded = showMoreOptions,
+                onDismissRequest = { showMoreOptions = false },
+                options = moreOptions
             )
         }
+    ) {
+        Text(
+            text = voicemail.displayName
+        )
+        Text(
+            text = "${voicemail.date} · ${voicemail.duration}",
+            color = styleColors().onSurfaceVariant
+        )
     }
 }

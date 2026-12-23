@@ -54,7 +54,6 @@ import com.sosauce.cinnamon.core.ui.components.items.CuteListItem
 import com.sosauce.cinnamon.core.ui.components.items.CuteSwipeAction
 import com.sosauce.cinnamon.core.ui.components.items.CuteSwipeBox
 import com.sosauce.cinnamon.core.ui.components.menus.MoreOptionsMenu
-import com.sosauce.cinnamon.core.ui.components.menus.toSelectOverlayActions
 import com.sosauce.cinnamon.core.utils.SwipeAction
 import com.sosauce.cinnamon.core.utils.blockNumbers
 import com.sosauce.cinnamon.core.utils.getThreadIdOrCreate
@@ -66,7 +65,6 @@ import com.sosauce.nekobites.animations.AnimatedDrawable
 import com.sosauce.nekobites.animations.AnimatedDrawableFile
 import com.sosauce.cinnamon.core.ui.style.StyledSelectedIcon
 import com.sosauce.cinnamon.core.ui.style.styleError
-import com.sosauce.nekobites.components.SelectOverlayItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -336,26 +334,21 @@ fun CallLogItem(
         )
     }
 
-    SelectOverlayItem(
+    CuteSwipeBox(
         modifier = modifier,
+        rightAction = swipeAction(swipeRight),
+        leftAction = swipeAction(swipeLeft),
         enabled = !isInSelectionMode,
-        actions = actions.toSelectOverlayActions(),
-        onSelect = onLongClick
-    ) { showOverlay ->
-        CuteSwipeBox(
-            rightAction = swipeAction(swipeRight),
-            leftAction = swipeAction(swipeLeft),
-            enabled = !isInSelectionMode,
-            isHeld = { showDeleteDialog || showBlockDialog }
-        ) {
-            CuteListItem(
-                modifier = Modifier
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                onClick = onClick,
-                onLongClick = { if (isInSelectionMode) onLongClick() else showOverlay() },
+        isHeld = { showDeleteDialog || showBlockDialog }
+    ) {
+        CuteListItem(
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+            onClick = onClick,
+            onLongClick = onLongClick,
                 leadingContent = {
                     StyledSelectedIcon(
                         isSelected = isSelected
@@ -489,5 +482,4 @@ fun CallLogItem(
                 }
             }
         }
-    }
 }

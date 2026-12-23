@@ -6,7 +6,6 @@
 
 package com.sosauce.cinnamon.features.messaging.presentation.conversation
 
-import android.content.ClipData
 import android.telephony.PhoneNumberUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -53,7 +52,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.retain.RetainedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +60,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -102,23 +98,17 @@ import com.sosauce.cinnamon.features.messaging.presentation.conversation.compone
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.MmsBubble
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.SandwichPosition
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.bubble.TextBubble
-import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.MessageInfoDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationSearchTopBar
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.ConversationTopBar
-import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.DeleteMessagesDialog
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.topbars.SelectedTopBar
 import com.sosauce.cinnamon.features.phone.domain.CuteSimCard
 import com.sosauce.nekobites.animations.bouncySpec
 import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
-import com.sosauce.nekobites.components.SelectOverlayAction
-import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlin.math.abs
 import com.sosauce.cinnamon.core.ui.style.styleColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import net.engawapg.lib.zoomable.ExperimentalZoomableApi
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -498,206 +488,101 @@ private fun LazyItemScope.ConversationMessageItem(
             }
         }
 
-        SelectOverlayItem(
-            enabled = !sweetSelectState.isInSelectionMode,
-            actions = messageSelectActions(
-                message = message,
-                participants = participants,
-                sims = sims,
-                senderOf = senderOf,
-                onNavigate = onNavigate,
-                onHandleConversationActions = onHandleConversationActions
-            ),
-            onSelect = { sweetSelectState.toggle(message) }
-        ) { showOverlay ->
-            MessageLayout(
-                message = message,
-                sandwichPosition = sandwichPosition,
-                isSelected = isSelected,
-                isGroupChat = isGroupChat,
-                isTimestampVisible = isTimestampVisible,
-                onClick = {
-                    when {
-                        sweetSelectState.isInSelectionMode -> sweetSelectState.toggle(message)
-                        message.type == MessageType.FAILED -> onHandleConversationActions(
-                            ConversationActions.RetryMessage(message)
-                        )
-
-                        else -> isTimestampVisible = !isTimestampVisible
-                    }
-                },
-                onLongClick = {
-                    if (sweetSelectState.isInSelectionMode) {
-                        sweetSelectState.toggle(message)
-                    } else {
-                        showOverlay()
-                    }
-                },
-                sender = sender,
-                onSenderClick = { sender?.let { onNavigate(it.contactScreen()) } },
-                animateIn = animateIn,
-                statusContent = {
-                    AnimatedContent(
-                        targetState = message.type
-                    ) {
-                        when (it) {
-                            MessageType.SENDING -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
-                                        color = styleColors().onSurfaceVariant,
-                                        size = 18.dp
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.sending),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                        color = styleColors().onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            MessageType.FAILED -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.info),
-                                        contentDescription = null,
-                                        tint = styleColors().error,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = stringResource(R.string.not_sent) + ", " +
-                                                stringResource(R.string.tap_to_retry),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                        color = styleColors().error
-                                    )
-                                }
-                            }
-
-                            else -> Unit
-                        }
-                    }
-
-                }
-            ) {
-
-                val bubbleColor = when {
-                    message.body.isEmoji() || message.isScheduled -> Color.Transparent
-                    message.type == MessageType.RECEIVED -> styleColors().surfaceContainerHigh
-                    else -> styleColors().primary
-                }
-                if (message.isMms) {
-                    MmsBubble(
-                        message = message,
-                        sandwichPosition = sandwichPosition,
-                        bubbleColor = bubbleColor,
-                        onHandleConversationActions = onHandleConversationActions,
-                        highlightQuery = highlightQuery,
-                        isFocusedMatch = isFocusedMatch
-                    )
-                } else {
-                    TextBubble(
-                        body = message.body,
-                        type = message.type,
-                        sandwichPosition = sandwichPosition,
-                        isScheduled = message.isScheduled,
-                        bubbleColor = bubbleColor,
-                        highlightQuery = highlightQuery,
-                        isFocusedMatch = isFocusedMatch
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun messageSelectActions(
-    message: CuteMessage,
-    participants: List<Participant>,
-    sims: Map<Int, CuteSimCard>,
-    senderOf: (CuteMessage) -> Participant?,
-    onNavigate: (Screen) -> Unit,
-    onHandleConversationActions: (ConversationActions) -> Unit
-): List<SelectOverlayAction> {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    var showInfoDialog by remember { mutableStateOf(false) }
-
-    if (showInfoDialog) {
-        MessageInfoDialog(
+        MessageLayout(
             message = message,
-            correspondents = if (message.type == MessageType.RECEIVED) {
-                listOfNotNull(senderOf(message) ?: participants.firstOrNull())
-            } else {
-                participants
+            sandwichPosition = sandwichPosition,
+            isSelected = isSelected,
+            isGroupChat = isGroupChat,
+            isTimestampVisible = isTimestampVisible,
+            onClick = {
+                when {
+                    sweetSelectState.isInSelectionMode -> sweetSelectState.toggle(message)
+                    message.type == MessageType.FAILED -> onHandleConversationActions(
+                        ConversationActions.RetryMessage(message)
+                    )
+
+                    else -> isTimestampVisible = !isTimestampVisible
+                }
             },
-            sim = message.subId?.let { sims[it] },
-            onDismissRequest = { showInfoDialog = false }
-        )
-    }
+            onLongClick = { sweetSelectState.toggle(message) },
+            sender = sender,
+            onSenderClick = { sender?.let { onNavigate(it.contactScreen()) } },
+            animateIn = animateIn,
+            statusContent = {
+                AnimatedContent(
+                    targetState = message.type
+                ) {
+                    when (it) {
+                        MessageType.SENDING -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator(
+                                    color = styleColors().onSurfaceVariant,
+                                    size = 18.dp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.sending),
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    color = styleColors().onSurfaceVariant
+                                )
+                            }
+                        }
 
-    if (showDeleteDialog) {
-        DeleteMessagesDialog(
-            numberOfMessages = 1,
-            onDismissRequest = { showDeleteDialog = false },
-            onDelete = {
-                onHandleConversationActions(ConversationActions.DeleteSelectedMessages(listOf(message)))
-                showDeleteDialog = false
-            }
-        )
-    }
+                        MessageType.FAILED -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.info),
+                                    contentDescription = null,
+                                    tint = styleColors().error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.not_sent) + ", " +
+                                            stringResource(R.string.tap_to_retry),
+                                    style = MaterialTheme.typography.labelLargeEmphasized,
+                                    color = styleColors().error
+                                )
+                            }
+                        }
 
-    return buildList {
-        if (message.type == MessageType.FAILED) {
-            add(
-                SelectOverlayAction(
-                    label = stringResource(R.string.retry),
-                    icon = R.drawable.restart_alt,
-                    onClick = {
-                        onHandleConversationActions(ConversationActions.RetryMessage(message))
-                    }
-                )
-            )
-        }
-        add(
-            SelectOverlayAction(
-                label = stringResource(R.string.forward),
-                icon = R.drawable.forward,
-                onClick = { onNavigate(Screen.Forwarding(message.body)) }
-            )
-        )
-        add(
-            SelectOverlayAction(
-                label = stringResource(R.string.copy),
-                icon = R.drawable.copy,
-                onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", message.body)))
+                        else -> Unit
                     }
                 }
-            )
-        )
-        add(
-            SelectOverlayAction(
-                label = stringResource(R.string.info),
-                icon = R.drawable.info,
-                onClick = { showInfoDialog = true }
-            )
-        )
-        add(
-            SelectOverlayAction(
-                label = stringResource(R.string.delete),
-                icon = R.drawable.delete,
-                isDestructive = true,
-                onClick = { showDeleteDialog = true }
-            )
-        )
+
+            }
+        ) {
+
+            val bubbleColor = when {
+                message.body.isEmoji() || message.isScheduled -> Color.Transparent
+                message.type == MessageType.RECEIVED -> styleColors().surfaceContainerHigh
+                else -> styleColors().primary
+            }
+            if (message.isMms) {
+                MmsBubble(
+                    message = message,
+                    sandwichPosition = sandwichPosition,
+                    bubbleColor = bubbleColor,
+                    onHandleConversationActions = onHandleConversationActions,
+                    highlightQuery = highlightQuery,
+                    isFocusedMatch = isFocusedMatch
+                )
+            } else {
+                TextBubble(
+                    body = message.body,
+                    type = message.type,
+                    sandwichPosition = sandwichPosition,
+                    isScheduled = message.isScheduled,
+                    bubbleColor = bubbleColor,
+                    highlightQuery = highlightQuery,
+                    isFocusedMatch = isFocusedMatch
+                )
+            }
+        }
     }
 }
 
