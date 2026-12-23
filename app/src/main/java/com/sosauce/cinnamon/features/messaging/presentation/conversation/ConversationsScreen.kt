@@ -51,19 +51,15 @@ import com.sosauce.cinnamon.core.ui.glass.GlassPillButton
 import com.sosauce.cinnamon.core.ui.glass.GlassScaffold
 import com.sosauce.cinnamon.core.ui.glass.MainGlassTopBar
 import com.sosauce.cinnamon.core.utils.LazyListKeys
-import com.sosauce.cinnamon.core.utils.LocalScreen
 import com.sosauce.cinnamon.core.utils.PermissionUtils
 import com.sosauce.cinnamon.core.utils.selfAlignHorizontally
 import com.sosauce.cinnamon.features.messaging.domain.CuteConversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.Conversation
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.ConversationSwipeBox
 import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.PinnedConversation
-import com.sosauce.cinnamon.features.messaging.presentation.conversation.components.dialogs.DeleteConversationsDialog
 import com.sosauce.cinnamon.setup.SetupDefaultMessageApp
 import com.sosauce.cinnamon.core.ui.miuix.LoadingBox
 import com.sosauce.cinnamon.core.ui.miuix.NoXFound
-import com.sosauce.nekobites.components.SelectOverlayAction
-import com.sosauce.nekobites.components.SelectOverlayItem
 import com.sosauce.sweetselect.SweetSelectState
 import com.sosauce.sweetselect.rememberSweetSelectState
 import com.sosauce.cinnamon.core.ui.style.isMaterial
@@ -329,39 +325,22 @@ private fun LazyListScope.threadsList(
             ) { conversation ->
                 val isSelected by sweetSelectState.isSelectedAsState(conversation)
 
-                SelectOverlayItem(
+                PinnedConversation(
                     modifier = Modifier
                         .fillMaxHeight()
                         .animateItem(),
-                    enabled = !sweetSelectState.isInSelectionMode,
-                    actions = conversationSelectActions(
-                        conversation = conversation,
-                        isPinned = true,
-                        onHandleConversationsAction = onHandleConversationsAction
-                    ),
-                    onSelect = { sweetSelectState.toggle(conversation) }
-                ) { showOverlay ->
-                    PinnedConversation(
-                        modifier = Modifier.fillMaxHeight(),
-                        conversation = conversation,
-                        isSelected = isSelected,
-                        isInSelectionMode = sweetSelectState.isInSelectionMode,
-                        onClick = {
-                            if (sweetSelectState.isInSelectionMode) {
-                                sweetSelectState.toggle(conversation)
-                            } else {
-                                onNavigate(conversation.toDetailsScreen(searchQuery))
-                            }
-                        },
-                        onLongClick = {
-                            if (sweetSelectState.isInSelectionMode) {
-                                sweetSelectState.toggle(conversation)
-                            } else {
-                                showOverlay()
-                            }
+                    conversation = conversation,
+                    isSelected = isSelected,
+                    isInSelectionMode = sweetSelectState.isInSelectionMode,
+                    onClick = {
+                        if (sweetSelectState.isInSelectionMode) {
+                            sweetSelectState.toggle(conversation)
+                        } else {
+                            onNavigate(conversation.toDetailsScreen(searchQuery))
                         }
-                    )
-                }
+                    },
+                    onLongClick = { sweetSelectState.toggle(conversation) }
+                )
             }
         }
     }
@@ -375,42 +354,26 @@ private fun LazyListScope.threadsList(
             val conversation = conversationAt(index) ?: return@items
             val isSelected by sweetSelectState.isSelectedAsState(conversation)
 
-            SelectOverlayItem(
+            ConversationSwipeBox(
                 modifier = Modifier.animateItem(),
+                conversation = conversation,
+                swipeRight = swipeRight,
+                swipeLeft = swipeLeft,
                 enabled = !sweetSelectState.isInSelectionMode,
-                actions = conversationSelectActions(
+                onHandleConversationsAction = onHandleConversationsAction
+            ) {
+                Conversation(
                     conversation = conversation,
-                    isPinned = false,
-                    onHandleConversationsAction = onHandleConversationsAction
-                ),
-                onSelect = { sweetSelectState.toggle(conversation) }
-            ) { showOverlay ->
-                ConversationSwipeBox(
-                    conversation = conversation,
-                    swipeRight = swipeRight,
-                    swipeLeft = swipeLeft,
-                    enabled = !sweetSelectState.isInSelectionMode,
-                    onHandleConversationsAction = onHandleConversationsAction
-                ) {
-                    Conversation(
-                        conversation = conversation,
-                        onClick = {
-                            if (sweetSelectState.isInSelectionMode) {
-                                sweetSelectState.toggle(conversation)
-                            } else {
-                                onNavigate(conversation.toDetailsScreen(searchQuery))
-                            }
-                        },
-                        onLongClick = {
-                            if (sweetSelectState.isInSelectionMode) {
-                                sweetSelectState.toggle(conversation)
-                            } else {
-                                showOverlay()
-                            }
-                        },
-                        isSelected = isSelected
-                    )
-                }
+                    onClick = {
+                        if (sweetSelectState.isInSelectionMode) {
+                            sweetSelectState.toggle(conversation)
+                        } else {
+                            onNavigate(conversation.toDetailsScreen(searchQuery))
+                        }
+                    },
+                    onLongClick = { sweetSelectState.toggle(conversation) },
+                    isSelected = isSelected
+                )
             }
         }
     }
@@ -418,47 +381,6 @@ private fun LazyListScope.threadsList(
     if (isEmpty && pinnedConversations.isEmpty()) {
         item { emptyState() }
     }
-}
-
-@Composable
-private fun conversationSelectActions(
-    conversation: CuteConversation,
-    isPinned: Boolean,
-    onHandleConversationsAction: (ConversationsAction) -> Unit
-): List<SelectOverlayAction> {
-    var showDeleteDialog by remember { mutableStateOf(false) }
-    val isArchived = LocalScreen.current is Screen.ArchivedThreads
-    val threadIds = listOf(conversation.threadId)
-
-    if (showDeleteDialog) {
-        DeleteConversationsDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            onDelete = {
-                onHandleConversationsAction(ConversationsAction.DeleteConversations(threadIds))
-                showDeleteDialog = false
-            },
-            numberOfConversations = 1
-        )
-    }
-
-    return listOf(
-        SelectOverlayAction(
-            label = stringResource(if (isPinned) R.string.unpin else R.string.pin),
-            icon = if (isPinned) R.drawable.unpin else R.drawable.pin,
-            onClick = { onHandleConversationsAction(ConversationsAction.PinConversations(threadIds)) }
-        ),
-        SelectOverlayAction(
-            label = stringResource(if (isArchived) R.string.unarchive else R.string.archive),
-            icon = if (isArchived) R.drawable.unarchive else R.drawable.archive,
-            onClick = { onHandleConversationsAction(ConversationsAction.ArchiveConversations(threadIds)) }
-        ),
-        SelectOverlayAction(
-            label = stringResource(R.string.delete),
-            icon = R.drawable.delete,
-            isDestructive = true,
-            onClick = { showDeleteDialog = true }
-        )
-    )
 }
 
 /**
