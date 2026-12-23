@@ -1,8 +1,10 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.sosauce.cinnamon.core.ui.miuix
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
@@ -41,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.semantics.Role
 import com.sosauce.cinnamon.core.ui.style.isMaterial
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -519,42 +523,47 @@ fun SelectableTile(
     }
     val colors = MiuixTheme.colorScheme
     val resolvedContainer = containerColor ?: colors.secondaryContainer
-    val shape = RoundedCornerShape(18.dp)
+    val tileHeight = 64.dp
+    val corner by animateDpAsState(
+        targetValue = if (selected) tileHeight / 2 else 18.dp,
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+        label = "selectableTileCorner"
+    )
+    val ringColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else Color.Transparent,
+        label = "selectableTileRing"
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onSurfaceVariantSummary,
+        label = "selectableTileLabel"
+    )
+    val tileShape = RoundedCornerShape(corner)
+    val ringShape = RoundedCornerShape(corner + 5.dp)
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.width(width)
     ) {
         Box(
-            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .clip(shape)
-                .background(resolvedContainer)
                 .border(
-                    width = 2.dp,
-                    color = if (selected) colors.primary else Color.Transparent,
-                    shape = shape
+                    width = 2.5.dp,
+                    color = ringColor,
+                    shape = ringShape
                 )
-                .clickable(onClick = onClick)
+                .padding(4.dp)
         ) {
-            ProvideMiuixContentColor(colors.onSurface) { content() }
-            if (selected) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(5.dp)
-                        .size(16.dp)
-                        .background(colors.primary, CircleShape)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.check),
-                        contentDescription = null,
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(tileHeight)
+                    .clip(tileShape)
+                    .background(resolvedContainer)
+                    .clickable(onClick = onClick)
+            ) {
+                ProvideMiuixContentColor(colors.onSurface) { content() }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -562,7 +571,7 @@ fun SelectableTile(
             text = label,
             fontSize = MiuixTheme.textStyles.footnote1.fontSize,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) colors.primary else colors.onSurfaceVariantSummary,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center

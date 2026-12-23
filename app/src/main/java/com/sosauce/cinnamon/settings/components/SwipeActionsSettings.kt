@@ -4,16 +4,16 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.sosauce.cinnamon.R
+import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
+import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
+import com.sosauce.cinnamon.core.ui.miuix.SettingsPicker
+import com.sosauce.cinnamon.core.ui.style.styleColors
 import com.sosauce.cinnamon.core.utils.SwipeAction
-import com.sosauce.nekobites.components.settings.SelectableTile
-import com.sosauce.nekobites.components.settings.SettingsGroup
-import com.sosauce.nekobites.components.settings.SettingsPicker
 
 data class SwipeActionOption(
     val value: String,
@@ -54,18 +54,19 @@ private fun SwipeActionPicker(
     selected: String,
     onSelect: (String) -> Unit
 ) {
+    val tileColor = styleColors().surfaceContainerHighest
     SettingsPicker(title = stringResource(title)) {
         items(options, key = { it.value }, contentType = { "action" }) { option ->
             SelectableTile(
                 selected = selected == option.value,
                 onClick = { onSelect(option.value) },
                 label = stringResource(option.label),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                containerColor = tileColor
             ) {
                 Icon(
                     painter = painterResource(option.icon),
                     contentDescription = null,
-                    tint = contentColorFor(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    tint = contentColorFor(tileColor)
                 )
             }
         }
