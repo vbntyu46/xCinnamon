@@ -131,7 +131,7 @@ fun FavoriteItem(
                 insideMargin = PaddingValues(12.dp),
                 colors = MiuixCardDefaults.defaultColors(color = colors.surfaceContainer),
                 pressFeedbackType = PressFeedbackType.Tilt,
-                showIndication = false,
+                showIndication = true,
                 onClick = onClick,
                 onLongPress = onLongClick
             ) {

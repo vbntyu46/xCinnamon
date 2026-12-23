@@ -152,6 +152,7 @@ fun StyledCard(
         onClick != null -> MiuixCard(
             onClick = onClick,
             pressFeedbackType = PressFeedbackType.Tilt,
+            showIndication = true,
             cornerRadius = cornerRadius,
             // a clickable card used to drop its requested colour and fall back to the default
             // surface, so every tile asked to paint itself surfaceContainerHigh / primaryContainer
