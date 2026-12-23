@@ -469,4 +469,7 @@
     <string name="pull_to_refresh_release">Relâcher pour actualiser</string>
     <string name="pull_to_refresh_refreshing">Actualisation…</string>
     <string name="pull_to_refresh_complete">Actualisé</string>
+    <string name="monet_accent_color">Couleur principale (Monet)</string>
+    <string name="monet_accent_color_system">Système (fond d\'écran)</string>
+    <string name="monet_accent_color_reset">Réinitialiser</string>
 </resources>

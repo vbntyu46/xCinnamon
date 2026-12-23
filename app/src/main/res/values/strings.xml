@@ -567,4 +567,7 @@
     <string name="pull_to_refresh_release">Release to refresh</string>
     <string name="pull_to_refresh_refreshing">Refreshing…</string>
     <string name="pull_to_refresh_complete">Refreshed</string>
+    <string name="monet_accent_color">Accent color (Monet)</string>
+    <string name="monet_accent_color_system">System (from wallpaper)</string>
+    <string name="monet_accent_color_reset">Reset to system color</string>
 </resources>

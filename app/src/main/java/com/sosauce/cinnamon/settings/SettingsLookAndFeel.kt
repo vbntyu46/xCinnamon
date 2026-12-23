@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +30,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
+import com.sosauce.cinnamon.core.datastore.rememberCustomSeedColor
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
 import com.sosauce.cinnamon.core.datastore.rememberNavbarIndicatorStrength
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
@@ -46,6 +49,7 @@ import com.sosauce.cinnamon.core.ui.components.buttons.WavySlider
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.settings.components.PaletteTile
+import com.sosauce.cinnamon.core.ui.miuix.IconButton
 import com.sosauce.cinnamon.core.ui.miuix.SelectableTile
 import com.sosauce.cinnamon.core.ui.miuix.SettingsGroup
 import com.sosauce.cinnamon.core.ui.miuix.SettingsItem
@@ -59,6 +63,7 @@ import com.sosauce.cinnamon.core.ui.style.UiStyle
 import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.restartUi
 import com.sosauce.cinnamon.core.ui.style.saveUiStyle
+import com.sosauce.nekobites.components.ColorPickerDialog
 import kotlinx.coroutines.launch
 import com.sosauce.cinnamon.core.ui.style.styleColors
 import kotlin.math.roundToInt
@@ -68,6 +73,8 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
     var theme by rememberAppTheme()
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
+    var customSeedColorArgb by rememberCustomSeedColor()
+    var showColorPicker by remember { mutableStateOf(false) }
     var navbarStrength by rememberNavbarIndicatorStrength()
     var incomingFullscreen by rememberIncomingCallFullscreen()
     var swipeToRespond by rememberSwipeToRespond()
@@ -121,6 +128,34 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
         InterfaceStyleSwitchDialog(
             target = target,
             onDismissRequest = { pendingUiStyle = null }
+        )
+    }
+
+    if (showColorPicker) {
+        ColorPickerDialog(
+            onDismissRequest = { showColorPicker = false },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.colorize),
+                    contentDescription = null
+                )
+            },
+            title = { Text(stringResource(R.string.monet_accent_color)) },
+            dismissButton = {
+                TextButton(onClick = { showColorPicker = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+            confirmButton = { newColor ->
+                TextButton(
+                    onClick = {
+                        customSeedColorArgb = newColor.toArgb()
+                        showColorPicker = false
+                    }
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            }
         )
     }
 
@@ -179,6 +214,40 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
                     selected = palette == paletteStyle,
                     onClick = { paletteStyle = palette }
                 )
+            }
+        }
+        SettingsItem(onClick = { showColorPicker = true }) {
+            val activeColor = if (customSeedColorArgb != 0) Color(customSeedColorArgb) else styleColors().primary
+            val description = if (customSeedColorArgb != 0) {
+                String.format("#%06X", customSeedColorArgb and 0xFFFFFF)
+            } else {
+                stringResource(R.string.monet_accent_color_system)
+            }
+            SettingsRow(
+                title = stringResource(R.string.monet_accent_color),
+                description = description,
+                icon = R.drawable.colorize
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (customSeedColorArgb != 0) {
+                        IconButton(onClick = { customSeedColorArgb = 0 }) {
+                            Icon(
+                                painter = painterResource(R.drawable.restart_alt),
+                                contentDescription = stringResource(R.string.monet_accent_color_reset),
+                                tint = styleColors().onSurfaceVariant
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .background(activeColor, CircleShape)
+                            .border(1.5.dp, styleColors().outline, CircleShape)
+                    )
+                }
             }
         }
         SettingsPicker(title = stringResource(R.string.font)) {

@@ -499,4 +499,7 @@
     <string name="pull_to_refresh_release">Отпустите для обновления</string>
     <string name="pull_to_refresh_refreshing">Обновление…</string>
     <string name="pull_to_refresh_complete">Обновлено</string>
+    <string name="monet_accent_color">Основной цвет (Monet)</string>
+    <string name="monet_accent_color_system">Системный (из обоев)</string>
+    <string name="monet_accent_color_reset">Сбросить на системный</string>
 </resources>

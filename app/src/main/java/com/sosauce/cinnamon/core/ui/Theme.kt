@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -23,6 +24,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicMaterialThemeState
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
+import com.sosauce.cinnamon.core.datastore.rememberCustomSeedColor
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
 import com.sosauce.cinnamon.core.ui.style.LocalUiStyle
@@ -53,15 +55,17 @@ fun CinnamonTheme(
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useSystemFont by rememberUseSystemFont(initialValue = storedTheme.useSystemFont)
     val paletteStyle by rememberPaletteStyle(initialValue = storedTheme.paletteStyle)
+    val customSeedColorArgb by rememberCustomSeedColor(initialValue = storedTheme.customSeedColor)
     val isDark = when (theme) {
         CuteTheme.SYSTEM -> isSystemInDarkTheme
         CuteTheme.DARK, CuteTheme.AMOLED -> true
         else -> false
     }
 
-    val seedColor = rememberSeedColor(
+    val systemSeedColor = rememberSeedColor(
         isDark = isDark
     )
+    val seedColor = if (customSeedColorArgb != 0) Color(customSeedColorArgb) else systemSeedColor
     // per-chat color wins, exactly like before
     val keyColor = ChatColor.color ?: seedColor
 

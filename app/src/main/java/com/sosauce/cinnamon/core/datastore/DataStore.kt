@@ -33,6 +33,7 @@ data object PreferencesKeys {
     val THEME = stringPreferencesKey("theme")
     val USE_SYSTEM_FONT = booleanPreferencesKey("use_sys_font")
     val PALETTE_STYLE = stringPreferencesKey("PALETTE_STYLE")
+    val CUSTOM_SEED_COLOR = intPreferencesKey("CUSTOM_SEED_COLOR")
 
     /** Interface style, see core/ui/style/UiStyle.kt ("zeroui" / "material3") */
     val UI_STYLE = stringPreferencesKey("UI_STYLE")
@@ -111,6 +112,14 @@ fun rememberPaletteStyle(initialValue: String = CutePaletteStyle.TONAL_SPOT) =
     rememberPreference(
         key = PreferencesKeys.PALETTE_STYLE,
         defaultValue = CutePaletteStyle.TONAL_SPOT,
+        initialValue = initialValue
+    )
+
+@Composable
+fun rememberCustomSeedColor(initialValue: Int = 0) =
+    rememberPreference(
+        key = PreferencesKeys.CUSTOM_SEED_COLOR,
+        defaultValue = 0,
         initialValue = initialValue
     )
 

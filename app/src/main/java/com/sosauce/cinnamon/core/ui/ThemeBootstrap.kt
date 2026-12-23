@@ -25,7 +25,8 @@ import kotlinx.coroutines.runBlocking
 data class StoredThemePrefs(
     val theme: String = CuteTheme.SYSTEM,
     val paletteStyle: String = CutePaletteStyle.TONAL_SPOT,
-    val useSystemFont: Boolean = false
+    val useSystemFont: Boolean = false,
+    val customSeedColor: Int = 0
 )
 
 fun Context.readThemePrefsBlocking(): StoredThemePrefs = runCatching {
@@ -35,7 +36,8 @@ fun Context.readThemePrefsBlocking(): StoredThemePrefs = runCatching {
         StoredThemePrefs(
             theme = prefs[PreferencesKeys.THEME] ?: CuteTheme.SYSTEM,
             paletteStyle = prefs[PreferencesKeys.PALETTE_STYLE] ?: CutePaletteStyle.TONAL_SPOT,
-            useSystemFont = prefs[PreferencesKeys.USE_SYSTEM_FONT] ?: false
+            useSystemFont = prefs[PreferencesKeys.USE_SYSTEM_FONT] ?: false,
+            customSeedColor = prefs[PreferencesKeys.CUSTOM_SEED_COLOR] ?: 0
         )
     }
 }.getOrDefault(StoredThemePrefs())
