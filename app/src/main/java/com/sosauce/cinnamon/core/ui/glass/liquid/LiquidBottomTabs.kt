@@ -80,12 +80,15 @@ fun LiquidBottomTabs(
     barHeight: Dp = 64.dp,
     activeColor: Color = Color.Unspecified,
     intensity: Float = 1f,
+    indicatorStrength: Float = 1f,
     content: @Composable RowScope.() -> Unit
 ) {
     val isLight = !isGlassDark()
     val containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.4f)
     val innerHeight = barHeight - 8.dp
     val tabsBackdrop = rememberLayerBackdrop()
+    val strength = indicatorStrength.coerceIn(0f, 2f)
+    val clampedStrength = strength.coerceIn(0f, 1f)
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.CenterStart) {
         val density = LocalDensity.current
@@ -98,14 +101,14 @@ fun LiquidBottomTabs(
         val currentOnTabSelected by rememberUpdatedState(onTabSelected)
         val currentSelectedIndex by rememberUpdatedState(selectedTabIndex)
 
-        val dampedDragAnimation = remember(animationScope, tabsCount) {
+        val dampedDragAnimation = remember(animationScope, tabsCount, strength) {
             DampedDragAnimation(
                 animationScope = animationScope,
-                initialValue = selectedTabIndex().toFloat(),
+                initialValue = currentSelectedIndex().toFloat(),
                 valueRange = 0f..(tabsCount - 1).toFloat(),
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
-                pressedScale = 78f / 56f,
+                pressedScale = 1f + (78f / 56f - 1f) * strength,
                 onDragStarted = {},
                 onDragStopped = {
                     val targetIndex = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
@@ -156,7 +159,11 @@ fun LiquidBottomTabs(
                         lens(24.dp.toPx() * intensity, 24.dp.toPx() * intensity)
                     },
                     layerBlock = {
-                        val scale = lerp(1f, 1f + 16.dp.toPx() / size.width, dampedDragAnimation.pressProgress)
+                        val scale = lerp(
+                            1f,
+                            1f + (16.dp.toPx() * strength) / size.width,
+                            dampedDragAnimation.pressProgress
+                        )
                         scaleX = scale
                         scaleY = scale
                     },
@@ -179,7 +186,7 @@ fun LiquidBottomTabs(
         // 2) invisible tinted copy of the tabs, recorded for the indicator lens
         CompositionLocalProvider(
             LocalLiquidBottomTabScale provides {
-                lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
+                lerp(1f, 1f + 0.2f * strength, dampedDragAnimation.pressProgress)
             },
             LocalLiquidBottomTabActive provides true
         ) {
@@ -196,12 +203,12 @@ fun LiquidBottomTabs(
                             vibrancy()
                             blur(8.dp.toPx() * intensity)
                             lens(
-                                24.dp.toPx() * progress * intensity,
-                                24.dp.toPx() * progress * intensity
+                                24.dp.toPx() * progress * intensity * strength,
+                                24.dp.toPx() * progress * intensity * strength
                             )
                         },
                         highlight = {
-                            Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
+                            Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress * clampedStrength)
                         },
                         onDrawSurface = { drawRect(containerColor) }
                     )
@@ -239,30 +246,33 @@ fun LiquidBottomTabs(
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         lens(
-                            10.dp.toPx() * progress * intensity,
-                            14.dp.toPx() * progress * intensity,
-                            chromaticAberration = true
+                            10.dp.toPx() * progress * intensity * strength,
+                            14.dp.toPx() * progress * intensity * strength,
+                            chromaticAberration = strength > 0.05f
                         )
                     },
                     highlight = {
-                        Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress)
+                        Highlight.Default.copy(alpha = dampedDragAnimation.pressProgress * clampedStrength)
                     },
                     shadow = {
-                        Shadow(alpha = dampedDragAnimation.pressProgress)
+                        Shadow(alpha = dampedDragAnimation.pressProgress * clampedStrength)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(radius = 8.dp * progress, alpha = progress)
+                        InnerShadow(
+                            radius = 8.dp * progress * strength,
+                            alpha = progress * clampedStrength
+                        )
                     },
                     layerBlock = {
                         scaleX = dampedDragAnimation.scaleX
                         scaleY = dampedDragAnimation.scaleY
                         val velocity = dampedDragAnimation.velocity / 10f
-                        scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
+                        scaleX /= 1f - (velocity * 0.75f * strength).coerceIn(-0.35f, 0.35f)
+                        scaleY *= 1f - (velocity * 0.25f * strength).coerceIn(-0.35f, 0.35f)
                     },
                     onDrawSurface = {
-                        val progress = dampedDragAnimation.pressProgress
+                        val progress = dampedDragAnimation.pressProgress * clampedStrength
                         drawRect(
                             if (isLight) Color.Black.copy(0.1f) else Color.White.copy(0.1f),
                             alpha = 1f - progress

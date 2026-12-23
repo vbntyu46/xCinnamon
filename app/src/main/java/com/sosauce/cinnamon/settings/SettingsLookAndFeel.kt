@@ -16,9 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,15 +31,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.core.datastore.rememberAppTheme
 import com.sosauce.cinnamon.core.datastore.rememberIncomingCallFullscreen
+import com.sosauce.cinnamon.core.datastore.rememberNavbarIndicatorStrength
 import com.sosauce.cinnamon.core.datastore.rememberPaletteStyle
 import com.sosauce.cinnamon.core.datastore.rememberSwipeToRespond
 import com.sosauce.cinnamon.core.datastore.rememberUseSystemFont
 import com.sosauce.cinnamon.core.ui.anyDarkColorScheme
 import com.sosauce.cinnamon.core.ui.anyLightColorScheme
+import com.sosauce.cinnamon.core.ui.components.buttons.WavySlider
 import com.sosauce.cinnamon.core.utils.CutePaletteStyle
 import com.sosauce.cinnamon.core.utils.CuteTheme
 import com.sosauce.cinnamon.settings.components.PaletteTile
@@ -51,16 +56,19 @@ import com.sosauce.cinnamon.core.ui.miuix.AlertDialog
 import com.sosauce.cinnamon.core.ui.miuix.TextButton
 import com.sosauce.cinnamon.core.ui.style.LocalUiStyle
 import com.sosauce.cinnamon.core.ui.style.UiStyle
+import com.sosauce.cinnamon.core.ui.style.isMaterial
 import com.sosauce.cinnamon.core.ui.style.restartUi
 import com.sosauce.cinnamon.core.ui.style.saveUiStyle
 import kotlinx.coroutines.launch
 import com.sosauce.cinnamon.core.ui.style.styleColors
+import kotlin.math.roundToInt
 @Composable
 fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
 
     var theme by rememberAppTheme()
     var useSystemFont by rememberUseSystemFont()
     var paletteStyle by rememberPaletteStyle()
+    var navbarStrength by rememberNavbarIndicatorStrength()
     var incomingFullscreen by rememberIncomingCallFullscreen()
     var swipeToRespond by rememberSwipeToRespond()
     val isSystemDark = isSystemInDarkTheme()
@@ -118,6 +126,36 @@ fun SettingsLookAndFeel(onNavigateToGlobalChatTheme: () -> Unit) {
 
     SettingsGroup(title = stringResource(R.string.appearance)) {
         InterfaceStylePicker(onPick = { pendingUiStyle = it })
+        if (!isMaterial()) {
+            var sliderValue by remember(navbarStrength) { mutableFloatStateOf(navbarStrength) }
+            SettingsItem {
+                SettingsRow(
+                    title = stringResource(R.string.navbar_slider_effect),
+                    description = stringResource(R.string.navbar_slider_effect_desc)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = styleColors().primaryContainer,
+                        contentColor = styleColors().onPrimaryContainer
+                    ) {
+                        Text(
+                            text = "${(sliderValue * 100f).roundToInt()}%",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                WavySlider(
+                    value = sliderValue,
+                    valueRange = 0f..2f,
+                    onValueChange = { sliderValue = it },
+                    onValueChangeFinished = { navbarStrength = sliderValue },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                )
+            }
+        }
         SettingsPicker(title = stringResource(R.string.theme)) {
             items(themes, key = { it.value }, contentType = { "theme" }) { option ->
                 SelectableTile(

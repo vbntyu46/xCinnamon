@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
 import com.sosauce.cinnamon.R
 import com.sosauce.cinnamon.app.navigation.Screen
+import com.sosauce.cinnamon.core.datastore.rememberNavbarIndicatorStrength
 import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidBottomTab
 import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidBottomTabs
 import com.sosauce.cinnamon.core.ui.glass.liquid.LiquidCapsule
@@ -159,6 +160,8 @@ fun MainTabsNavigationBar(
         return
     }
 
+    val navbarIndicatorStrength by rememberNavbarIndicatorStrength()
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -173,6 +176,7 @@ fun MainTabsNavigationBar(
             backdrop = backdrop,
             tabsCount = mainTabs.size,
             activeColor = MiuixTheme.colorScheme.primary,
+            indicatorStrength = navbarIndicatorStrength,
             modifier = Modifier.weight(1f)
         ) {
             mainTabs.forEachIndexed { index, tab ->

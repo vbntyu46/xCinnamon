@@ -494,4 +494,6 @@
         <item quantity="other">Удалить %1$d чата? Это действие нельзя отменить.</item>
     </plurals>
     <string name="about_contact">Дополнительно: %1$s</string>
+    <string name="navbar_slider_effect">Эффект ползунка навбара</string>
+    <string name="navbar_slider_effect_desc">Сила преломления и растяжения стеклянного ползунка вкладок</string>
 </resources>

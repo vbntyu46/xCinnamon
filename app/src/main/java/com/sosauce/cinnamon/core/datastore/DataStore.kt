@@ -37,6 +37,9 @@ data object PreferencesKeys {
     /** Interface style, see core/ui/style/UiStyle.kt ("zeroui" / "material3") */
     val UI_STYLE = stringPreferencesKey("UI_STYLE")
 
+    /** ZeroUI liquid glass bottom navigation indicator effect strength (0f..2f, default 1f) */
+    val NAVBAR_INDICATOR_STRENGTH = floatPreferencesKey("NAVBAR_INDICATOR_STRENGTH")
+
     val PINNED_CONVOS = stringSetPreferencesKey("pinned_convos")
     val ARCHIVED_CONVOS = stringSetPreferencesKey("archived_convos")
     val MMS_MAX_SIZE_LIMIT = longPreferencesKey("MMS_MAX_SIZE_LIMIT")
@@ -218,6 +221,14 @@ fun rememberInitialScreen() = rememberPreference(DEFAULT_TAB, DefaultTabOption.M
 
 @Composable
 fun rememberLastCrash() = rememberPreference(LAST_CRASH_LOG, "")
+
+@Composable
+fun rememberNavbarIndicatorStrength(initialValue: Float = 1f) =
+    rememberPreference(
+        key = PreferencesKeys.NAVBAR_INDICATOR_STRENGTH,
+        defaultValue = 1f,
+        initialValue = initialValue
+    )
 
 @Composable
 fun rememberInitialScreenBlocking(): Int {

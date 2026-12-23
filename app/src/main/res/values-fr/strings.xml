@@ -464,4 +464,6 @@
         <item quantity="one">Voulez-vous vraiment supprimer %1$d conversation ? Cette action est irréversible !</item>
         <item quantity="other">Voulez-vous vraiment supprimer %1$d conversations ? Cette action est irréversible !</item>
     </plurals>
+    <string name="navbar_slider_effect">Effet du curseur de la barre de verre</string>
+    <string name="navbar_slider_effect_desc">Ajuste la réfraction et l\'étirement de l\'indicateur d\'onglet</string>
 </resources>
